@@ -163,14 +163,12 @@ function drawToolLogo(ctx: CanvasRenderingContext2D, id: string, cx: number, cy:
     }
     case 'docker': {
       ctx.fillStyle = '#FFFFFF'
-      // Container blocks
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
           if (r === 1 && c === 0) continue
           ctx.fillRect(-12 + c * 6, -10 + r * 5, 4.5, 4)
         }
       }
-      // Whale body
       ctx.beginPath()
       ctx.moveTo(-16, 1)
       ctx.lineTo(13, 1)
@@ -255,7 +253,6 @@ function createStickerTexture(sticker: StickerDef) {
     ctx.fillStyle = sticker.bg
     ctx.fill()
 
-    // Draw actual tool logo on the left
     drawToolLogo(ctx, sticker.id, 52, 72)
 
     ctx.fillStyle = sticker.fg
@@ -303,59 +300,44 @@ function createSeamlessAlphaMap() {
   return tex
 }
 
-function createEyeOverlayTexture() {
-  const size = 128
-  const c = document.createElement('canvas')
-  c.width = size
-  c.height = size
-  const ctx = c.getContext('2d')
-  if (ctx) {
-    ctx.clearRect(0, 0, size, size)
-    // Dark brown iris
-    ctx.fillStyle = '#3b2113'
-    ctx.beginPath()
-    ctx.arc(64, 64, 46, 0, Math.PI * 2)
-    ctx.fill()
-    // Black pupil
-    ctx.fillStyle = '#0c0b0c'
-    ctx.beginPath()
-    ctx.arc(64, 64, 24, 0, Math.PI * 2)
-    ctx.fill()
-    // Crisp white specular catchlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
-    ctx.beginPath()
-    ctx.arc(78, 48, 10, 0, Math.PI * 2)
-    ctx.fill()
+const VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.needsUpdate = true
-  return tex
-}
+`
 
-function createScleraMaskTexture() {
-  const size = 128
-  const c = document.createElement('canvas')
-  c.width = size
-  c.height = size
-  const ctx = c.getContext('2d')
-  if (ctx) {
-    const grad = ctx.createRadialGradient(64, 64, 18, 64, 64, 62)
-    grad.addColorStop(0, 'rgba(242, 236, 226, 0.98)')
-    grad.addColorStop(0.68, 'rgba(235, 228, 217, 0.82)')
-    grad.addColorStop(1, 'rgba(235, 228, 217, 0)')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, size, size)
+// Warps only the two iris regions of avatar.jpg smoothly toward the cursor (zero extra meshes)
+const FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform sampler2D uAlpha;
+  uniform vec2 uEyeOffset;
+  varying vec2 vUv;
+
+  float eyeWeight(vec2 uv, vec2 center, vec2 radius) {
+    vec2 d = (uv - center) / radius;
+    float dist = length(d);
+    return smoothstep(1.0, 0.22, dist);
   }
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.needsUpdate = true
-  return tex
-}
 
-// Exact eye coordinates derived from avatar.jpg (896x1200) on 3.8-tall plane
-const LEFT_EYE_BASE = new THREE.Vector3(-0.262, 0.876, 0.305)
-const RIGHT_EYE_BASE = new THREE.Vector3(0.214, 0.861, 0.305)
+  void main() {
+    vec2 leftCenter = vec2(0.4076, 0.7095);
+    vec2 rightCenter = vec2(0.5755, 0.7055);
+    vec2 eyeRadius = vec2(0.044, 0.028);
+
+    float w = max(
+      eyeWeight(vUv, leftCenter, eyeRadius),
+      eyeWeight(vUv, rightCenter, eyeRadius)
+    );
+
+    vec2 warpedUv = vUv - uEyeOffset * w;
+    vec4 tex = texture2D(uMap, warpedUv);
+    float alpha = texture2D(uAlpha, vUv).r;
+    gl_FragColor = vec4(tex.rgb, tex.a * alpha);
+    #include <colorspace_fragment>
+  }
+`
 
 export default function AvatarStage({
   slapRequest,
@@ -367,8 +349,7 @@ export default function AvatarStage({
   const { camera, size, scene } = useThree()
   const rootRef = useRef<THREE.Group>(null)
   const photoMeshRef = useRef<THREE.Mesh>(null)
-  const leftIrisRef = useRef<THREE.Mesh>(null)
-  const rightIrisRef = useRef<THREE.Mesh>(null)
+  const shaderMatRef = useRef<THREE.ShaderMaterial | null>(null)
   const stickerRefs = useRef<(THREE.Mesh | null)[]>([])
   const slappedRef = useRef<{ mesh: THREE.Mesh; parent: THREE.Object3D }[]>([])
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
@@ -376,8 +357,6 @@ export default function AvatarStage({
   const [photoGeo, setPhotoGeo] = useState<THREE.PlaneGeometry | null>(null)
   const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null)
   const alphaMap = useMemo(() => createSeamlessAlphaMap(), [])
-  const eyeTex = useMemo(() => createEyeOverlayTexture(), [])
-  const scleraTex = useMemo(() => createScleraMaskTexture(), [])
 
   const pointer = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
   const currentCamPos = useRef(new THREE.Vector3(0, 0.35, 5.1))
@@ -412,6 +391,15 @@ export default function AvatarStage({
     }
     img.src = `${import.meta.env.BASE_URL}images/avatar.jpg`
   }, [])
+
+  const shaderUniforms = useMemo(
+    () => ({
+      uMap: { value: photoTex },
+      uAlpha: { value: alphaMap },
+      uEyeOffset: { value: new THREE.Vector2(0, 0) },
+    }),
+    [photoTex, alphaMap]
+  )
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -515,14 +503,11 @@ export default function AvatarStage({
       rootRef.current.rotation.x = -ptr.y * 0.09
     }
 
-    // Rotate / shift eyes smoothly toward cursor inside eye sockets
-    const eyeDx = THREE.MathUtils.clamp(ptr.x * 0.042, -0.045, 0.045)
-    const eyeDy = THREE.MathUtils.clamp(ptr.y * 0.024, -0.026, 0.026)
-    if (leftIrisRef.current) {
-      leftIrisRef.current.position.set(LEFT_EYE_BASE.x + eyeDx, LEFT_EYE_BASE.y + eyeDy, LEFT_EYE_BASE.z + 0.008)
-    }
-    if (rightIrisRef.current) {
-      rightIrisRef.current.position.set(RIGHT_EYE_BASE.x + eyeDx, RIGHT_EYE_BASE.y + eyeDy, RIGHT_EYE_BASE.z + 0.008)
+    if (shaderMatRef.current) {
+      shaderMatRef.current.uniforms.uEyeOffset.value.set(
+        THREE.MathUtils.clamp(ptr.x * 0.015, -0.016, 0.016),
+        THREE.MathUtils.clamp(ptr.y * 0.009, -0.01, 0.01)
+      )
     }
 
     ORBIT_CONFIGS.forEach((cfg, idx) => {
@@ -543,41 +528,16 @@ export default function AvatarStage({
   return (
     <group ref={rootRef}>
       {photoGeo && photoTex && (
-        <>
-          <mesh ref={photoMeshRef} geometry={photoGeo} position={[0, 0.08, 0.05]}>
-            <meshBasicMaterial
-              map={photoTex}
-              alphaMap={alphaMap}
-              transparent
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-
-          {/* Soft sclera masks + cursor-tracking irises */}
-          <mesh position={[LEFT_EYE_BASE.x, LEFT_EYE_BASE.y, LEFT_EYE_BASE.z]}>
-            <planeGeometry args={[0.16, 0.13]} />
-            <meshBasicMaterial map={scleraTex} transparent depthWrite={false} />
-          </mesh>
-          <mesh position={[RIGHT_EYE_BASE.x, RIGHT_EYE_BASE.y, RIGHT_EYE_BASE.z]}>
-            <planeGeometry args={[0.16, 0.13]} />
-            <meshBasicMaterial map={scleraTex} transparent depthWrite={false} />
-          </mesh>
-
-          <mesh
-            ref={leftIrisRef}
-            position={[LEFT_EYE_BASE.x, LEFT_EYE_BASE.y, LEFT_EYE_BASE.z + 0.008]}
-          >
-            <planeGeometry args={[0.125, 0.125]} />
-            <meshBasicMaterial map={eyeTex} transparent depthWrite={false} />
-          </mesh>
-          <mesh
-            ref={rightIrisRef}
-            position={[RIGHT_EYE_BASE.x, RIGHT_EYE_BASE.y, RIGHT_EYE_BASE.z + 0.008]}
-          >
-            <planeGeometry args={[0.125, 0.125]} />
-            <meshBasicMaterial map={eyeTex} transparent depthWrite={false} />
-          </mesh>
-        </>
+        <mesh ref={photoMeshRef} geometry={photoGeo} position={[0, 0.08, 0.05]}>
+          <shaderMaterial
+            ref={shaderMatRef}
+            vertexShader={VERTEX_SHADER}
+            fragmentShader={FRAGMENT_SHADER}
+            uniforms={shaderUniforms}
+            transparent
+            side={THREE.DoubleSide}
+          />
+        </mesh>
       )}
 
       {ORBIT_CONFIGS.map((cfg, idx) => (
