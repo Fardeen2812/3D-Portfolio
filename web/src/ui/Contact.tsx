@@ -56,7 +56,7 @@ export default function Contact({ onCopyEmail }: { onCopyEmail: () => void }) {
 
         <div className="contact-foot">
           <span>Fardeen Ali · DevOps / SRE Engineer · Noida, UP, India</span>
-          <span>Move cursor to guide eyes · Switch Photo Avatar / 3D Bust anytime</span>
+          <span>Move cursor for 3D parallax · Try Sticker Mode above</span>
         </div>
       </motion.div>
     </footer>

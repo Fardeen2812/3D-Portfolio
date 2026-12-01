@@ -20,7 +20,7 @@ export default function StickerWall({
         <span className="section-kicker">Interactive Stack</span>
         <h2 className="section-script-title">DevOps Sticker Wall</h2>
         <p className="section-sub-copy">
-          Click any die-cut vinyl sticker to slap it directly onto the 3D Bust.
+          Click any die-cut vinyl sticker to slap it directly onto the 3D scene.
         </p>
       </motion.div>
 
