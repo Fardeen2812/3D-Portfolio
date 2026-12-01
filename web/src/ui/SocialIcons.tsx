@@ -1,7 +1,5 @@
 import type { SVGProps } from 'react'
 
-// 简化的单色平台图标（currentColor），契合深色画面。
-// 如需官方多彩 logo，替换对应 path 即可。
 
 export function GitHubIcon(props: SVGProps<SVGSVGElement>) {
   return (
