@@ -4,36 +4,47 @@ import * as THREE from 'three'
 
 export type AvatarMode = 'photo' | 'bust'
 
-interface StickerDef {
+export interface StickerDef {
   id: string
   label: string
   sub: string
   bg: string
   fg: string
   accent: string
+  rot: number
 }
 
-const DEVOPS_STICKERS: StickerDef[] = [
-  { id: 'aws', label: 'AWS', sub: 'Cloud', bg: '#232F3E', fg: '#FF9900', accent: '#FFFFFF' },
-  { id: 'k8s', label: 'K8s', sub: 'AKS / EKS', bg: '#326CE5', fg: '#FFFFFF', accent: '#93C5FD' },
-  { id: 'terraform', label: 'Terraform', sub: 'IaC', bg: '#7B42BC', fg: '#FFFFFF', accent: '#D8B4FE' },
-  { id: 'docker', label: 'Docker', sub: 'Containers', bg: '#2496ED', fg: '#FFFFFF', accent: '#BAE6FD' },
-  { id: 'jenkins', label: 'Jenkins', sub: 'CI/CD', bg: '#D33833', fg: '#FFFFFF', accent: '#FDE68A' },
-  { id: 'azure', label: 'Azure', sub: 'Cloud', bg: '#0078D4', fg: '#FFFFFF', accent: '#7DD3FC' },
-  { id: 'prometheus', label: 'Prometheus', sub: 'PCA', bg: '#E6522C', fg: '#FFFFFF', accent: '#FED7AA' },
-  { id: 'argocd', label: 'ArgoCD', sub: 'GitOps', bg: '#EF7B4D', fg: '#FFFFFF', accent: '#FEF08A' },
+export const DEVOPS_STICKERS: StickerDef[] = [
+  { id: 'aws', label: 'AWS', sub: 'Cloud', bg: '#232F3E', fg: '#FF9900', accent: '#FFFFFF', rot: -4 },
+  { id: 'k8s', label: 'K8s', sub: 'AKS / EKS', bg: '#326CE5', fg: '#FFFFFF', accent: '#93C5FD', rot: 3 },
+  { id: 'terraform', label: 'Terraform', sub: 'IaC', bg: '#7B42BC', fg: '#FFFFFF', accent: '#D8B4FE', rot: -3 },
+  { id: 'docker', label: 'Docker', sub: 'Containers', bg: '#2496ED', fg: '#FFFFFF', accent: '#BAE6FD', rot: 4 },
+  { id: 'jenkins', label: 'Jenkins', sub: 'CI/CD', bg: '#D33833', fg: '#FFFFFF', accent: '#FDE68A', rot: -2 },
+  { id: 'azure', label: 'Azure', sub: 'Cloud', bg: '#0078D4', fg: '#FFFFFF', accent: '#7DD3FC', rot: 3 },
+  { id: 'prometheus', label: 'Prometheus', sub: 'Observability', bg: '#E6522C', fg: '#FFFFFF', accent: '#FED7AA', rot: -4 },
+  { id: 'argocd', label: 'ArgoCD', sub: 'GitOps', bg: '#EF7B4D', fg: '#FFFFFF', accent: '#FEF08A', rot: 2 },
+  { id: 'ansible', label: 'Ansible', sub: 'Automation', bg: '#1A1A1A', fg: '#FFFFFF', accent: '#EE0000', rot: -3 },
+  { id: 'splunk', label: 'Splunk', sub: 'Logs / SIEM', bg: '#1E293B', fg: '#65A637', accent: '#FFFFFF', rot: 3 },
+  { id: 'servicenow', label: 'ServiceNow', sub: 'ITSM / ICC', bg: '#293E40', fg: '#81B5A1', accent: '#FFFFFF', rot: -2 },
 ]
 
 const ORBIT_CONFIGS = [
-  { sticker: DEVOPS_STICKERS[0], pos: [-1.48, 0.95, 0.35] as const, rotZ: 0.18, phase: 0.0 },
-  { sticker: DEVOPS_STICKERS[1], pos: [1.48, 1.0, 0.25] as const, rotZ: -0.16, phase: 1.1 },
-  { sticker: DEVOPS_STICKERS[2], pos: [1.65, 0.15, 0.45] as const, rotZ: 0.12, phase: 2.2 },
-  { sticker: DEVOPS_STICKERS[3], pos: [-1.62, 0.1, 0.4] as const, rotZ: -0.14, phase: 3.1 },
-  { sticker: DEVOPS_STICKERS[4], pos: [1.38, -0.7, 0.55] as const, rotZ: -0.2, phase: 4.0 },
-  { sticker: DEVOPS_STICKERS[5], pos: [-1.35, -0.72, 0.5] as const, rotZ: 0.15, phase: 5.0 },
-  { sticker: DEVOPS_STICKERS[6], pos: [0.95, 1.45, -0.25] as const, rotZ: -0.1, phase: 1.7 },
-  { sticker: DEVOPS_STICKERS[7], pos: [-0.95, 1.42, -0.2] as const, rotZ: 0.14, phase: 2.8 },
+  { sticker: DEVOPS_STICKERS[0], pos: [-1.52, 0.95, 0.35] as const, rotZ: 0.18, phase: 0.0 },
+  { sticker: DEVOPS_STICKERS[1], pos: [1.52, 1.0, 0.25] as const, rotZ: -0.16, phase: 1.1 },
+  { sticker: DEVOPS_STICKERS[2], pos: [1.68, 0.15, 0.45] as const, rotZ: 0.12, phase: 2.2 },
+  { sticker: DEVOPS_STICKERS[3], pos: [-1.66, 0.1, 0.4] as const, rotZ: -0.14, phase: 3.1 },
+  { sticker: DEVOPS_STICKERS[4], pos: [1.42, -0.7, 0.55] as const, rotZ: -0.2, phase: 4.0 },
+  { sticker: DEVOPS_STICKERS[5], pos: [-1.4, -0.72, 0.5] as const, rotZ: 0.15, phase: 5.0 },
+  { sticker: DEVOPS_STICKERS[6], pos: [0.98, 1.45, -0.25] as const, rotZ: -0.1, phase: 1.7 },
+  { sticker: DEVOPS_STICKERS[7], pos: [-0.98, 1.42, -0.2] as const, rotZ: 0.14, phase: 2.8 },
 ]
+
+export interface SlapRequest {
+  sticker: StickerDef
+  ndcX: number
+  ndcY: number
+  seq: number
+}
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -92,7 +103,7 @@ function createStickerTexture(sticker: StickerDef) {
   return tex
 }
 
-function createFeatheredAlphaMap() {
+function createSeamlessAlphaMap() {
   const size = 512
   const c = document.createElement('canvas')
   c.width = size
@@ -101,16 +112,19 @@ function createFeatheredAlphaMap() {
   if (ctx) {
     ctx.fillStyle = '#000000'
     ctx.fillRect(0, 0, size, size)
+    // Ultra-soft elliptical feather so the avatar melts into the sage background with zero cutout
     const grad = ctx.createRadialGradient(
       size * 0.5,
+      size * 0.46,
+      size * 0.16,
+      size * 0.5,
       size * 0.48,
-      size * 0.28,
-      size * 0.5,
-      size * 0.5,
-      size * 0.5
+      size * 0.48
     )
     grad.addColorStop(0.0, 'rgba(255, 255, 255, 1)')
-    grad.addColorStop(0.76, 'rgba(255, 255, 255, 1)')
+    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.96)')
+    grad.addColorStop(0.78, 'rgba(255, 255, 255, 0.55)')
+    grad.addColorStop(0.94, 'rgba(255, 255, 255, 0.1)')
     grad.addColorStop(1.0, 'rgba(255, 255, 255, 0)')
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, size, size)
@@ -164,17 +178,28 @@ function makeEye(
   return socket
 }
 
-export default function AvatarStage({ mode }: { mode: AvatarMode }) {
-  const { camera, size } = useThree()
+export default function AvatarStage({
+  mode,
+  slapRequest,
+  clearSeq,
+}: {
+  mode: AvatarMode
+  slapRequest: SlapRequest | null
+  clearSeq: number
+}) {
+  const { camera, size, scene } = useThree()
   const rootRef = useRef<THREE.Group>(null)
+  const bustRef = useRef<THREE.Group>(null)
   const headRef = useRef<THREE.Group>(null)
   const stickerRefs = useRef<(THREE.Mesh | null)[]>([])
   const leftEyeRef = useRef<THREE.Group | null>(null)
   const rightEyeRef = useRef<THREE.Group | null>(null)
+  const slappedRef = useRef<{ mesh: THREE.Mesh; parent: THREE.Object3D }[]>([])
+  const raycaster = useMemo(() => new THREE.Raycaster(), [])
 
   const [photoGeo, setPhotoGeo] = useState<THREE.PlaneGeometry | null>(null)
   const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null)
-  const alphaMap = useMemo(() => createFeatheredAlphaMap(), [])
+  const alphaMap = useMemo(() => createSeamlessAlphaMap(), [])
 
   const pointer = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
   const currentCamPos = useRef(new THREE.Vector3(0, 0.35, 5.1))
@@ -191,7 +216,7 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
       tex.needsUpdate = true
 
       const aspect = img.naturalWidth / Math.max(img.naturalHeight, 1)
-      const planeHeight = 3.65
+      const planeHeight = 3.8
       const planeWidth = planeHeight * aspect
       const geo = new THREE.PlaneGeometry(planeWidth, planeHeight, 24, 24)
       const posAttr = geo.attributes.position
@@ -219,6 +244,82 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
     window.addEventListener('pointermove', onMove, { passive: true })
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
+
+  // Handle slapping a sticker onto the 3D Bust
+  useEffect(() => {
+    if (!slapRequest || !bustRef.current || !headRef.current || !rootRef.current) return
+    const tex = createStickerTexture(slapRequest.sticker)
+    const geo = new THREE.PlaneGeometry(0.44, 0.25)
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+    })
+    const mesh = new THREE.Mesh(geo, mat)
+    mesh.scale.set(0.01, 0.01, 0.01)
+    mesh.userData = { targetScale: 1 }
+
+    scene.updateMatrixWorld(true)
+    raycaster.setFromCamera(new THREE.Vector2(slapRequest.ndcX, slapRequest.ndcY), camera)
+    const hits = raycaster.intersectObjects(bustRef.current.children, true)
+
+    let targetParent: THREE.Object3D = rootRef.current
+    if (hits.length > 0) {
+      const hit = hits[0]
+      let curr: THREE.Object3D | null = hit.object
+      let onHead = false
+      while (curr) {
+        if (curr === headRef.current) {
+          onHead = true
+          break
+        }
+        curr = curr.parent
+      }
+      targetParent = onHead ? headRef.current : bustRef.current
+
+      const worldNormal = new THREE.Vector3(0, 0, 1)
+      if (hit.face) {
+        const normalMatrix = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)
+        worldNormal.copy(hit.face.normal).applyMatrix3(normalMatrix).normalize()
+      }
+      const worldPos = hit.point.clone().addScaledVector(worldNormal, 0.03)
+      const worldLookTarget = worldPos.clone().add(worldNormal)
+
+      const localPos = targetParent.worldToLocal(worldPos.clone())
+      const localLookTarget = targetParent.worldToLocal(worldLookTarget.clone())
+      mesh.position.copy(localPos)
+      mesh.lookAt(localLookTarget)
+      mesh.rotateZ((Math.random() - 0.5) * 0.45)
+    } else {
+      mesh.geometry.dispose()
+      mesh.geometry = new THREE.PlaneGeometry(0.76, 0.43)
+      const vec = new THREE.Vector3(slapRequest.ndcX, slapRequest.ndcY, 0.5)
+      vec.unproject(camera)
+      const dir = vec.sub(camera.position).normalize()
+      const distance = (1.05 - camera.position.z) / dir.z
+      const worldPos = camera.position.clone().add(dir.multiplyScalar(distance))
+      const localPos = targetParent.worldToLocal(worldPos)
+      mesh.position.copy(localPos)
+      mesh.rotation.z = (Math.random() - 0.5) * 0.45
+    }
+
+    targetParent.add(mesh)
+    slappedRef.current.push({ mesh, parent: targetParent })
+    if (slappedRef.current.length > 20) {
+      const oldest = slappedRef.current.shift()
+      oldest?.parent.remove(oldest.mesh)
+    }
+  }, [slapRequest, camera, raycaster, scene])
+
+  // Clear all slapped stickers
+  useEffect(() => {
+    if (clearSeq === 0) return
+    slappedRef.current.forEach((item) => item.parent.remove(item.mesh))
+    slappedRef.current = []
+  }, [clearSeq])
 
   const floatingTextures = useMemo(
     () => ORBIT_CONFIGS.map((cfg) => createStickerTexture(cfg.sticker)),
@@ -459,11 +560,11 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
     let targetLook = new THREE.Vector3(0, 0.15, 0)
     let targetCharX = 0
 
-    if (scrollP > 0.12 && scrollP < 0.72) {
+    if (scrollP > 0.12 && scrollP < 0.62) {
       targetCam = new THREE.Vector3(-1.35, 0.45, 4.7)
       targetLook = new THREE.Vector3(-0.35, 0.2, 0)
       targetCharX = isDesktop ? -1.45 : 0
-    } else if (scrollP >= 0.72) {
+    } else if (scrollP >= 0.62) {
       targetCam = new THREE.Vector3(0, 0.35, 5.3)
       targetLook = new THREE.Vector3(0, 0.2, 0)
       targetCharX = 0
@@ -502,6 +603,12 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
       m.position.x = cfg.pos[0] + Math.cos(elapsed * 1.3 + cfg.phase) * 0.03 + ptr.x * 0.08
       m.rotation.z = cfg.rotZ + Math.sin(elapsed * 1.5 + cfg.phase) * 0.04
     })
+
+    slappedRef.current.forEach((item) => {
+      const s = item.mesh
+      const sc = s.scale.x + (1 - s.scale.x) * 0.22
+      s.scale.set(sc, sc, sc)
+    })
   })
 
   return (
@@ -512,7 +619,6 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
       <directionalLight args={[0xf5f5f0, 0.65]} position={[0, 4, -4.5]} />
 
       <group ref={rootRef}>
-        {/* 2.5D Feathered Photo Avatar */}
         {mode === 'photo' && photoGeo && photoTex && (
           <mesh geometry={photoGeo} position={[0, 0.08, 0.05]}>
             <meshBasicMaterial
@@ -524,8 +630,7 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
           </mesh>
         )}
 
-        {/* Procedural 3D Bust */}
-        <group visible={mode === 'bust'}>
+        <group ref={bustRef} visible={mode === 'bust'}>
           <group position={[0, -1.25, 0]}>
             <mesh material={bust.blazerMat} position={[0, -0.16, 0]} scale={[1.28, 0.86, 0.72]} castShadow receiveShadow>
               <sphereGeometry args={[1.22, 36, 28]} />
@@ -634,7 +739,6 @@ export default function AvatarStage({ mode }: { mode: AvatarMode }) {
           </group>
         </group>
 
-        {/* Floating Orbiting DevOps Sticker Badges */}
         {ORBIT_CONFIGS.map((cfg, idx) => (
           <mesh
             key={cfg.sticker.id}

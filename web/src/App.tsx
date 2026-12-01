@@ -1,11 +1,18 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import * as THREE from 'three'
-import AvatarStage, { type AvatarMode } from './scene/AvatarStage'
+import AvatarStage, {
+  DEVOPS_STICKERS,
+  type AvatarMode,
+  type SlapRequest,
+  type StickerDef,
+} from './scene/AvatarStage'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
+import StickerWall from './ui/StickerWall'
+import Contact from './ui/Contact'
 
 const COPY = {
   title: 'About Fardeen',
@@ -60,6 +67,62 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
 
 export default function App() {
   const [avatarMode, setAvatarMode] = useState<AvatarMode>('photo')
+  const [stickerMode, setStickerMode] = useState(false)
+  const [slapRequest, setSlapRequest] = useState<SlapRequest | null>(null)
+  const [clearSeq, setClearSeq] = useState(0)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<number | null>(null)
+  const slapSeq = useRef(0)
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2300)
+  }, [])
+
+  const triggerSlap = useCallback(
+    (sticker: StickerDef, ndcX?: number, ndcY?: number) => {
+      setAvatarMode('bust')
+      slapSeq.current += 1
+      setSlapRequest({
+        sticker,
+        ndcX: ndcX ?? (Math.random() - 0.5) * 0.34,
+        ndcY: ndcY ?? (Math.random() - 0.45) * 0.42,
+        seq: slapSeq.current,
+      })
+      showToast(`Slapped ${sticker.label} onto the 3D Bust!`)
+    },
+    [showToast]
+  )
+
+  const handleClearStickers = useCallback(() => {
+    setClearSeq((s) => s + 1)
+    showToast('Cleared slapped stickers')
+  }, [showToast])
+
+  const handleCopyEmail = useCallback(() => {
+    const email = 'fardeen.ctps@gmail.com'
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(email).catch(() => {})
+    }
+    showToast(`Copied ${email} to clipboard!`)
+  }, [showToast])
+
+  // Allow clicking anywhere on the viewport in Sticker Mode to slap a DevOps sticker onto the 3D Bust
+  useEffect(() => {
+    if (!stickerMode) return
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('button, a, .wk-card, .wk-detail')) return
+      const ndcX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1
+      const ndcY = -(e.clientY / Math.max(window.innerHeight, 1)) * 2 + 1
+      const st = DEVOPS_STICKERS[Math.floor(Math.random() * DEVOPS_STICKERS.length)]
+      triggerSlap(st, ndcX, ndcY)
+    }
+    window.addEventListener('click', onClick)
+    return () => window.removeEventListener('click', onClick)
+  }, [stickerMode, triggerSlap])
+
   const { scrollY } = useScroll()
   // Works overlay: darken background as works section enters center of viewport
   const worksRef = useRef(null)
@@ -90,20 +153,50 @@ export default function App() {
           shadows={{ type: THREE.PCFShadowMap }}
           dpr={[1, 2]}
           camera={{ position: [0, 0.35, 5.1], fov: 38, near: 0.1, far: 100 }}
-          gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
+          gl={{ antialias: true, alpha: true, toneMapping: THREE.NoToneMapping }}
         >
-          <AvatarStage mode={avatarMode} />
+          <AvatarStage mode={avatarMode} slapRequest={slapRequest} clearSeq={clearSeq} />
         </Canvas>
       </div>
 
-      {/* Avatar Mode Pill Toggle (Photo Avatar <-> 3D Bust) */}
-      <button
-        className="lang-toggle"
-        onClick={() => setAvatarMode((m) => (m === 'photo' ? 'bust' : 'photo'))}
-        aria-label="Switch avatar mode"
-      >
-        {avatarMode === 'photo' ? '3D Bust' : 'Photo Avatar'}
-      </button>
+      {/* Mode Controls: Photo Avatar / 3D Bust + Sticker Mode */}
+      <div className="mode-bar">
+        <button
+          className={`mode-pill${avatarMode === 'photo' ? ' is-active' : ''}`}
+          onClick={() => {
+            setAvatarMode('photo')
+            setStickerMode(false)
+            showToast('Switched to Photo Avatar')
+          }}
+        >
+          Photo Avatar
+        </button>
+        <button
+          className={`mode-pill${avatarMode === 'bust' ? ' is-active' : ''}`}
+          onClick={() => {
+            setAvatarMode('bust')
+            showToast('Switched to 3D Bust')
+          }}
+        >
+          3D Bust
+        </button>
+        <button
+          className={`mode-pill${stickerMode ? ' is-sticker-on' : ''}`}
+          onClick={() => {
+            const next = !stickerMode
+            setStickerMode(next)
+            if (next) {
+              setAvatarMode('bust')
+              showToast('Sticker Mode ON — click anywhere on the 3D Bust!')
+            } else {
+              showToast('Sticker Mode OFF')
+            }
+          }}
+        >
+          <span className="mode-dot" aria-hidden="true" />
+          <span>Sticker Mode</span>
+        </button>
+      </div>
 
       {/* Scroll-darken scrim */}
       <motion.div className="scrim" style={{ opacity: scrimOpacity }} aria-hidden="true" />
@@ -141,8 +234,16 @@ export default function App() {
       <main className="content">
         <Hero cueOpacity={cueOpacity} />
         <Resume />
+        <StickerWall onSlap={(st) => triggerSlap(st)} onClear={handleClearStickers} />
         <Works innerRef={worksRef} />
+        <Contact onCopyEmail={handleCopyEmail} />
       </main>
+
+      {toast && (
+        <div className="toast-pill" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
     </>
   )
 }
