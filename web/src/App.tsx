@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import * as THREE from 'three'
-import ProceduralBust from './scene/ProceduralBust'
+import ModelBust from './scene/ModelBust'
+import LoadingScreen from './ui/LoadingScreen'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
@@ -83,15 +84,19 @@ export default function App() {
 
   return (
     <>
-      {/* Fixed interactive 3D bust background */}
+      <LoadingScreen />
+
+      {/* Fixed interactive 3D GLB model background */}
       <div className="scene-bg" aria-hidden="true">
         <Canvas
           shadows={{ type: THREE.PCFShadowMap }}
           dpr={[1, 2]}
-          camera={{ position: [0, 0.35, 5.1], fov: 38, near: 0.1, far: 100 }}
+          camera={{ position: [0, 0.2, 5.0], fov: 38, near: 0.1, far: 100 }}
           gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
         >
-          <ProceduralBust />
+          <Suspense fallback={null}>
+            <ModelBust />
+          </Suspense>
         </Canvas>
       </div>
 
