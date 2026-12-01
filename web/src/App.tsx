@@ -1,5 +1,8 @@
 import { useRef } from 'react'
+import { Canvas } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
+import * as THREE from 'three'
+import ProceduralBust from './scene/ProceduralBust'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
@@ -56,7 +59,7 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
 }
 
 export default function App() {
-  const { scrollY, scrollYProgress } = useScroll()
+  const { scrollY } = useScroll()
   // Works overlay: darken background as works section enters center of viewport
   const worksRef = useRef(null)
   const { scrollYProgress: worksProgress } = useScroll({
@@ -68,11 +71,6 @@ export default function App() {
     [0, 1],
     ['rgba(8, 11, 18, 0)', 'rgba(8, 11, 18, 0.41)']
   )
-  // Scroll-driven avatar framing: centered on hero -> shifted left & zoomed in resume -> subtle blur in works
-  const avatarScale = useTransform(scrollYProgress, [0, 0.45, 1], [1.03, 1.16, 1.24])
-  const avatarX = useTransform(scrollYProgress, [0, 0.45, 1], ['0%', '-10%', '-5%'])
-  const avatarY = useTransform(scrollYProgress, [0, 0.45, 1], ['0%', '-3%', '-5%'])
-  const avatarBlur = useTransform(scrollYProgress, [0, 0.65, 1], ['blur(0px)', 'blur(0px)', 'blur(4px)'])
   // Scroll scrim: darken right side after leaving hero for resume readability
   const scrimOpacity = useTransform(scrollY, [0, 520], [0, 0.4])
   // Hero scroll cue fade out
@@ -85,19 +83,16 @@ export default function App() {
 
   return (
     <>
-      {/* Fixed scroll-parallax avatar background */}
+      {/* Fixed interactive 3D bust background */}
       <div className="scene-bg" aria-hidden="true">
-        <motion.img
-          className="scene-bg-img"
-          src={`${import.meta.env.BASE_URL}images/avatar.jpg`}
-          alt="Fardeen Ali"
-          style={{
-            scale: avatarScale,
-            x: avatarX,
-            y: avatarY,
-            filter: avatarBlur,
-          }}
-        />
+        <Canvas
+          shadows={{ type: THREE.PCFShadowMap }}
+          dpr={[1, 2]}
+          camera={{ position: [0, 0.35, 5.1], fov: 38, near: 0.1, far: 100 }}
+          gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        >
+          <ProceduralBust />
+        </Canvas>
       </div>
 
       {/* Scroll-darken scrim */}
