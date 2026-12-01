@@ -1,9 +1,8 @@
-import { Suspense, useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import * as THREE from 'three'
-import ModelBust from './scene/ModelBust'
-import LoadingScreen from './ui/LoadingScreen'
+import AvatarStage, { type AvatarMode } from './scene/AvatarStage'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
@@ -60,6 +59,7 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
 }
 
 export default function App() {
+  const [avatarMode, setAvatarMode] = useState<AvatarMode>('photo')
   const { scrollY } = useScroll()
   // Works overlay: darken background as works section enters center of viewport
   const worksRef = useRef(null)
@@ -84,21 +84,26 @@ export default function App() {
 
   return (
     <>
-      <LoadingScreen />
-
-      {/* Fixed interactive 3D GLB model background */}
+      {/* Fixed interactive 3D avatar & floating DevOps stickers stage */}
       <div className="scene-bg" aria-hidden="true">
         <Canvas
           shadows={{ type: THREE.PCFShadowMap }}
           dpr={[1, 2]}
-          camera={{ position: [0, 0.2, 5.0], fov: 38, near: 0.1, far: 100 }}
+          camera={{ position: [0, 0.35, 5.1], fov: 38, near: 0.1, far: 100 }}
           gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
         >
-          <Suspense fallback={null}>
-            <ModelBust />
-          </Suspense>
+          <AvatarStage mode={avatarMode} />
         </Canvas>
       </div>
+
+      {/* Avatar Mode Pill Toggle (Photo Avatar <-> 3D Bust) */}
+      <button
+        className="lang-toggle"
+        onClick={() => setAvatarMode((m) => (m === 'photo' ? 'bust' : 'photo'))}
+        aria-label="Switch avatar mode"
+      >
+        {avatarMode === 'photo' ? '3D Bust' : 'Photo Avatar'}
+      </button>
 
       {/* Scroll-darken scrim */}
       <motion.div className="scrim" style={{ opacity: scrimOpacity }} aria-hidden="true" />
