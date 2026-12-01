@@ -315,20 +315,14 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec2 uEyeOffset;
   varying vec2 vUv;
 
-  float eyeWeight(vec2 uv, vec2 center, vec2 radius) {
-    vec2 d = (uv - center) / radius;
-    float dist = length(d);
-    return smoothstep(1.0, 0.22, dist);
-  }
-
   void main() {
     vec2 leftCenter = vec2(0.4076, 0.7095);
     vec2 rightCenter = vec2(0.5755, 0.7055);
-    vec2 eyeRadius = vec2(0.044, 0.028);
+    vec2 eyeRadius = vec2(0.056, 0.036);
 
     float w = max(
-      eyeWeight(vUv, leftCenter, eyeRadius),
-      eyeWeight(vUv, rightCenter, eyeRadius)
+      smoothstep(1.0, 0.42, length((vUv - leftCenter) / eyeRadius)),
+      smoothstep(1.0, 0.42, length((vUv - rightCenter) / eyeRadius))
     );
 
     vec2 warpedUv = vUv - uEyeOffset * w;
@@ -359,6 +353,8 @@ export default function AvatarStage({
   const alphaMap = useMemo(() => createSeamlessAlphaMap(), [])
 
   const pointer = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
+  const eyeSmooth = useRef({ x: 0, y: 0 })
+  const eyeWorldPos = useMemo(() => new THREE.Vector3(), [])
   const currentCamPos = useRef(new THREE.Vector3(0, 0.35, 5.1))
   const currentLookAt = useRef(new THREE.Vector3(0, 0.15, 0))
   const currentCharX = useRef(0)
@@ -503,11 +499,17 @@ export default function AvatarStage({
       rootRef.current.rotation.x = -ptr.y * 0.09
     }
 
-    if (shaderMatRef.current) {
-      shaderMatRef.current.uniforms.uEyeOffset.value.set(
-        THREE.MathUtils.clamp(ptr.x * 0.015, -0.016, 0.016),
-        THREE.MathUtils.clamp(ptr.y * 0.009, -0.01, 0.01)
-      )
+    if (shaderMatRef.current && rootRef.current) {
+      // Project eye bridge to screen NDC so eyes always aim at the cursor even when shifted left
+      eyeWorldPos.set(rootRef.current.position.x, rootRef.current.position.y + 0.87, 0.3)
+      eyeWorldPos.project(camera)
+      const mx = ptr.targetX - eyeWorldPos.x
+      const my = ptr.targetY - eyeWorldPos.y
+      const targetOx = THREE.MathUtils.clamp(mx * 0.028, -0.026, 0.026)
+      const targetOy = THREE.MathUtils.clamp(my * 0.018, -0.016, 0.016)
+      eyeSmooth.current.x += (targetOx - eyeSmooth.current.x) * 0.44
+      eyeSmooth.current.y += (targetOy - eyeSmooth.current.y) * 0.44
+      shaderMatRef.current.uniforms.uEyeOffset.value.set(eyeSmooth.current.x, eyeSmooth.current.y)
     }
 
     ORBIT_CONFIGS.forEach((cfg, idx) => {
