@@ -316,13 +316,13 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying vec2 vUv;
 
   void main() {
-    vec2 leftCenter = vec2(0.4076, 0.7095);
-    vec2 rightCenter = vec2(0.5755, 0.7055);
-    vec2 eyeRadius = vec2(0.056, 0.036);
+    vec2 leftCenter = vec2(0.4004, 0.6780);
+    vec2 rightCenter = vec2(0.5900, 0.6780);
+    vec2 eyeRadius = vec2(0.042, 0.020);
 
     float w = max(
-      smoothstep(1.0, 0.42, length((vUv - leftCenter) / eyeRadius)),
-      smoothstep(1.0, 0.42, length((vUv - rightCenter) / eyeRadius))
+      smoothstep(1.0, 0.35, length((vUv - leftCenter) / eyeRadius)),
+      smoothstep(1.0, 0.35, length((vUv - rightCenter) / eyeRadius))
     );
 
     vec2 warpedUv = vUv - uEyeOffset * w;
@@ -501,12 +501,12 @@ export default function AvatarStage({
 
     if (shaderMatRef.current && rootRef.current) {
       // Project eye bridge to screen NDC so eyes always aim at the cursor even when shifted left
-      eyeWorldPos.set(rootRef.current.position.x, rootRef.current.position.y + 0.87, 0.3)
+      eyeWorldPos.set(rootRef.current.position.x, rootRef.current.position.y + 0.76, 0.3)
       eyeWorldPos.project(camera)
       const mx = ptr.targetX - eyeWorldPos.x
       const my = ptr.targetY - eyeWorldPos.y
-      const targetOx = THREE.MathUtils.clamp(mx * 0.028, -0.026, 0.026)
-      const targetOy = THREE.MathUtils.clamp(my * 0.018, -0.016, 0.016)
+      const targetOx = THREE.MathUtils.clamp(mx * 0.02, -0.018, 0.018)
+      const targetOy = THREE.MathUtils.clamp(my * 0.01, -0.008, 0.008)
       eyeSmooth.current.x += (targetOx - eyeSmooth.current.x) * 0.44
       eyeSmooth.current.y += (targetOy - eyeSmooth.current.y) * 0.44
       shaderMatRef.current.uniforms.uEyeOffset.value.set(eyeSmooth.current.x, eyeSmooth.current.y)
