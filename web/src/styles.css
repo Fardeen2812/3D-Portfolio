@@ -43,11 +43,37 @@ canvas {
   inset: 0;
   z-index: 0;
   pointer-events: none; /* 事件穿透，滚动与视差互不干扰 */
+  overflow: hidden;
+  background: linear-gradient(180deg, #989b86 0%, #9fa28f 55%, #8b9080 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .scene-bg canvas {
   width: 100% !important;
   height: 100% !important;
+}
+
+.scene-bg-img {
+  width: auto !important;
+  height: 100% !important;
+  max-width: none;
+  display: block;
+  will-change: transform, filter;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%);
+}
+
+@media (max-aspect-ratio: 3/4) {
+  .scene-bg-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    object-position: center 20%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 .scrim {

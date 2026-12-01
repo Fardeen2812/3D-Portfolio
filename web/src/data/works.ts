@@ -51,159 +51,119 @@ export interface WorksLang {
   sections: WorkSection[]
 }
 
+const EN_WORKS: WorksLang = {
+  title: 'Works',
+  closeLabel: 'Back',
+  openLabel: 'Explore',
+  hint: 'Keep scrolling',
+  awardsLabel: 'Highlights',
+  visitLabel: 'Visit link',
+  detailPlaceholder: 'Project details coming soon',
+  phImageLabel: 'Architecture / Preview',
+  phButtonLabel: 'View repo',
+  countLabel: (n) => `${n} items`,
+  sections: [
+    {
+      id: 'ad',
+      no: '01',
+      title: 'Projects',
+      tagline: 'AWS · Kubernetes · GitOps',
+      items: [
+        {
+          name: 'High-Performance 3-Tier Application on AWS EKS',
+          meta: 'NGINX · Flask · HPA · AWS EBS',
+          tags: ['Helm', 'ArgoCD', 'EKS'],
+          slug: 'eks-3tier-app',
+        },
+        {
+          name: 'Weather Hub Microservices Platform',
+          meta: '40% lower latency',
+          tags: ['Terraform', 'Jenkins', 'CloudWatch'],
+          slug: 'weather-hub',
+        },
+      ],
+      awards: ['GitOps', 'Auto-Scaling', 'IaC'],
+    },
+    {
+      id: 'maker',
+      no: '02',
+      title: 'Cloud & IaC',
+      tagline: 'AWS · Azure · Terraform',
+      items: [
+        {
+          name: 'AWS & Azure Architecture',
+          meta: 'EC2 · S3 · RDS · Lambda · VPC · ECS · SQS/SNS',
+          tags: ['CloudFront', 'API Gateway'],
+          slug: 'cloud-architecture',
+        },
+        {
+          name: 'Infrastructure as Code',
+          meta: '40% less manual effort',
+          tags: ['Terraform', 'AWS CloudFormation'],
+          slug: 'iac-automation',
+        },
+        {
+          name: 'CI/CD & Orchestration',
+          meta: 'Automated delivery',
+          tags: ['Jenkins', 'ArgoCD', 'Docker', 'EKS', 'Helm'],
+          slug: 'cicd-orchestration',
+        },
+      ],
+      footer: 'Automation: Python · Bash · Groovy · Ansible · GitHub Actions · Azure DevOps',
+    },
+    {
+      id: 'product',
+      no: '03',
+      title: 'Observability & SRE',
+      tagline: '30% MTTR reduction · 99.9% SLA',
+      items: [
+        {
+          name: 'Monitoring & Alerting Suites',
+          meta: 'Prometheus · Grafana · CloudWatch · Nagios',
+          slug: 'monitoring-suites',
+        },
+        {
+          name: 'AIOps & Incident Correlation',
+          meta: '50% less alert noise',
+          tags: ['Dynatrace', 'ServiceNow', 'RCA'],
+          slug: 'aiops-incident',
+        },
+        {
+          name: 'Security & Resiliency',
+          meta: 'IAM · Secrets Manager · DR Planning',
+          slug: 'security-resiliency',
+        },
+      ],
+    },
+    {
+      id: 'graphics',
+      no: '04',
+      title: 'Certifications',
+      tagline: 'AWS · Microsoft Azure · KodeKloud',
+      items: [
+        {
+          name: 'AWS Certified Solutions Architect – Associate',
+          meta: 'Amazon Web Services',
+          slug: 'aws-saa',
+        },
+        {
+          name: 'Microsoft Certified: Azure Fundamentals',
+          meta: 'Microsoft',
+          slug: 'azure-fundamentals',
+        },
+        {
+          name: 'DevOps Engineer Certification',
+          meta: 'KodeKloud',
+          slug: 'kodekloud-devops',
+        },
+      ],
+    },
+  ],
+}
+
 export const WORKS: Record<'zh' | 'en', WorksLang> = {
-  zh: {
-    title: 'Works',
-    closeLabel: '返回',
-    openLabel: '展开作品',
-    hint: '继续下滑',
-    awardsLabel: '获奖',
-    visitLabel: '访问作品',
-    detailPlaceholder: '你的作品介绍',
-    phImageLabel: '图片 / 视频',
-    phButtonLabel: '跳转按钮',
-    countLabel: (n) => `${n} 件作品`,
-    sections: [
-      {
-        id: 'ad',
-        no: '01',
-        title: '广告项目',
-        tagline: '坏打印机工作室',
-        items: [
-          { name: '谁在弹古琴', meta: '互动项目', slug: 'guqin' },
-          { name: '新加坡联合早报 · 校园时光机', meta: '互动项目', slug: 'time-machine' },
-          { name: '动画合集', meta: '动画', slug: 'animation-collection' },
-          { name: '其他作品', slug: 'other-works' },
-        ],
-        awards: ['虎啸奖', 'FWA', 'Awwwards'],
-      },
-      {
-        id: 'maker',
-        no: '02',
-        title: '自媒体',
-        tagline: '23 万关注 ｜ 年更博主',
-        items: [
-          {
-            name: '我把工作室的玻璃墙改造成了游戏机',
-            meta: '1700 万 播放',
-            tags: ['B站每周必看', 'B站热搜'],
-            slug: 'glass-wall-arcade',
-          },
-          {
-            name: '我把代码写入狗狗的衣服里',
-            meta: '900 万 播放',
-            tags: ['微博 / 抖音 / B站 三平台热搜榜'],
-            slug: 'dog-code-clothes',
-          },
-          {
-            name: '我把 Switch 放大十倍，做成了智能猫窝',
-            meta: '500 万 播放',
-            tags: ['B站每周必看'],
-            slug: 'switch-cat-house',
-          },
-          { name: '我们在80年代的红白机游戏里结婚啦！！', slug: 'retro-game-wedding' },
-        ],
-        footer: '3D 建模 · 3D 打印 · PCB 设计 · 嵌入式开发 · 软件开发 · 动画包装',
-      },
-      {
-        id: 'product',
-        no: '03',
-        title: '产品',
-        tagline: 'ZOOOP',
-        items: [
-          { name: 'ZOOOP', meta: 'AI 原生创作平台', link: 'https://zooop.ai/', slug: 'zooop' },
-        ],
-      },
-      {
-        id: 'graphics',
-        no: '04',
-        title: '个人业余作品',
-        tagline: 'Raymarching · WebGL · Blender',
-        items: [
-          { name: 'Raymarching', slug: 'raymarching' },
-          { name: 'WebGL', slug: 'webgl' },
-          { name: 'Blender', slug: 'blender' },
-          { name: '其他业余作品', slug: 'other-side-works' },
-        ],
-      },
-    ],
-  },
-  en: {
-    title: 'Works',
-    closeLabel: 'Back',
-    openLabel: 'Explore',
-    hint: 'Keep scrolling',
-    awardsLabel: 'Awards',
-    visitLabel: 'Visit site',
-    detailPlaceholder: 'Your work description',
-    phImageLabel: 'Image / Video',
-    phButtonLabel: 'Link button',
-    countLabel: (n) => `${n} works`,
-    sections: [
-      {
-        id: 'ad',
-        no: '01',
-        title: 'Advertising',
-        tagline: 'HOTSAR · Bad Printer',
-        items: [
-          { name: 'Who’s Talking About Guqin', meta: 'Interactive', slug: 'guqin' },
-          { name: 'Lianhe Zaobao · Campus Time Machine', meta: 'Interactive', slug: 'time-machine' },
-          { name: 'Animation Reel', meta: 'Animation', slug: 'animation-collection' },
-          { name: 'Other works', slug: 'other-works' },
-        ],
-        awards: ['Tiger Roar', 'FWA', 'Awwwards'],
-      },
-      {
-        id: 'maker',
-        no: '02',
-        title: 'Content Creator',
-        tagline: '230K followers',
-        items: [
-          {
-            name: '“I Turned the Studio’s Glass Wall into a Game Console”',
-            meta: '17M views',
-            tags: ['Bilibili Weekly Picks', 'Bilibili Trending'],
-            slug: 'glass-wall-arcade',
-          },
-          {
-            name: '“I Wrote Code into My Dog’s Clothes”',
-            meta: '9M views',
-            tags: ['Trending on Weibo / Douyin / Bilibili'],
-            slug: 'dog-code-clothes',
-          },
-          {
-            name: '“I Made a 10× Switch into a Smart Cat House”',
-            meta: '5M views',
-            tags: ['Bilibili Weekly Picks'],
-            slug: 'switch-cat-house',
-          },
-          { name: '“We Got Married in an 80s Famicom Game!!”', slug: 'retro-game-wedding' },
-        ],
-        footer: 'Tech: 3D modeling · 3D printing · PCB design · embedded · software · motion graphics',
-      },
-      {
-        id: 'product',
-        no: '03',
-        title: 'Products',
-        tagline: 'ZOOOP',
-        items: [
-          { name: 'ZOOOP', meta: 'AI-native creation platform', link: 'https://zooop.ai/', slug: 'zooop' },
-        ],
-      },
-      {
-        id: 'graphics',
-        no: '04',
-        title: 'Side Projects',
-        tagline: 'Raymarching · WebGL · Blender',
-        items: [
-          { name: 'Raymarching', slug: 'raymarching' },
-          { name: 'WebGL', slug: 'webgl' },
-          { name: 'Blender', slug: 'blender' },
-          { name: 'Other side projects', slug: 'other-side-works' },
-        ],
-      },
-    ],
-  },
+  zh: EN_WORKS,
+  en: EN_WORKS,
 }
 
 // 板块配图（横向画廊每张卡片左侧的整高封面）。放到 public/works/covers/ 下。

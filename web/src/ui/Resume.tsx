@@ -5,19 +5,19 @@ import { FOCUS_POINTS } from '../data/focusPoints'
 
 const SOCIAL_LINKS = [
   {
-    id: 'douyin',
-    label: '抖音',
-    href: 'https://www.douyin.com/user/MS4wLjABAAAAlmQDgHf0NlbsjrfWENm8LyrIikxSRRq7mzlzQSIStQJkV7Ju52B6A55zw5TUDU5d',
+    id: 'linkedin',
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/fardeen-aliii',
   },
   {
-    id: 'bilibili',
-    label: 'B站',
-    href: 'https://space.bilibili.com/275344092?spm_id_from=333.937.0.0',
+    id: 'github',
+    label: 'GitHub',
+    href: 'https://github.com/Fardeen2812',
   },
   {
-    id: 'xiaohongshu',
-    label: '小红书',
-    href: 'https://www.xiaohongshu.com/user/profile/5ceba8c8000000000502fd69',
+    id: 'mail',
+    label: 'Email',
+    href: 'mailto:fardeen.ctps@gmail.com',
   },
 ]
 
@@ -39,106 +39,62 @@ interface ResumeEntry {
   points?: string[]
   groups?: ResumeGroup[]
 }
-const RESUME: Record<'en' | 'zh', { title: string; entries: ResumeEntry[] }> = {
-  en: {
-    title: 'Résumé',
-    entries: [
+const EN_ENTRIES: ResumeEntry[] = [
+  {
+    period: 'Jul 2023 – Present',
+    place: 'HCL Technologies · Noida',
+    role: 'DevOps Engineer',
+    points: [
+      'Architected secure AWS environments (S3, Lambda, VPC) with Terraform, cutting manual work by 40%',
+      'Implemented ArgoCD GitOps & Jenkins CI/CD pipelines for microservices on AWS EKS',
+      'Deployed Prometheus, Grafana, CloudWatch & Dynatrace, reducing MTTR by 30%',
+      'Managed AWS Secrets Manager & enforced strict IAM policies for security compliance',
+    ],
+  },
+  {
+    period: 'Jan 2022 – Jul 2023',
+    place: 'HCL Technologies · Noida',
+    role: 'Integrated Command Centre (ICC) Engineer',
+    points: [
+      'Maintained 99.9% SLA/OLA compliance for critical enterprise infrastructure',
+      'Reduced alert noise by 50% using Dynatrace & ServiceNow automated correlation',
+      'Conducted Root Cause Analysis (RCA) for outages, boosting operational efficiency by 20%',
+    ],
+  },
+  {
+    period: '2022 – 2025',
+    place: 'IGNOU · New Delhi',
+    role: 'Bachelor of Computer Applications (BCA)',
+  },
+  {
+    period: '2017 – 2020',
+    place: 'Al Kabir Polytechnic · Jamshedpur',
+    role: 'Diploma in Computer Science & Engineering',
+  },
+  {
+    period: 'Certifications & Connect',
+    place: 'Cloud & DevOps',
+    groups: [
       {
-        period: '2013 – 2017',
-        place: 'Sun Yat-sen University',
-        role: 'B.S. in Software Engineering',
-      },
-      {
-        period: '2017 – 2020',
-        place: 'HOTSAR Studio · Shanghai',
-        role: 'Co-founder',
-        logo: { src: `${import.meta.env.BASE_URL}images/hotsar.jpg`, alt: 'HOTSAR' },
-        points: [
-          'Co-founder · team of 20+',
-          'Clients: Alibaba brands, Tencent, NetEase, DiDi, China Resources, McDonald’s…',
-          'Work: development / creative direction / animation / team management',
+        heading: 'Certified Cloud & DevOps',
+        sub: 'AWS · Azure · KodeKloud',
+        items: [
+          'AWS Certified Solutions Architect – Associate · Azure Fundamentals · DevOps Engineer (KodeKloud)',
         ],
-      },
-      {
-        period: '2020 – 2025',
-        place: 'Bad Printer Studio · Shenzhen',
-        role: 'Founder',
-        logo: { src: `${import.meta.env.BASE_URL}images/bp.png`, alt: 'Bad Printer Studio' },
-        points: [
-          'Founder · team of 14',
-          'Clients: Honor of Kings / Trip.com / ByteDance / Kuaishou / VIVO / Tecno / Xiaomi / IM Motors…',
-          'Work: team management / creative direction / animation / development',
-        ],
-      },
-      {
-        period: '2025 – Now',
-        place: 'Content Creator',
-        groups: [
-          {
-            heading: '小郑还挺忙',
-            logoImg: `${import.meta.env.BASE_URL}images/buzyzheng.png`,
-            sub: 'tech-DIY creator',
-            items: ['120K on Douyin · 87K on Bilibili · 23K on Xiaohongshu'],
-            links: SOCIAL_LINKS,
-          },
-        ],
-      },
-      {
-        period: '2026 – Now',
-        place: 'Indie Developer',
-        groups: [{ logo: 'zooop', sub: 'AI creation platform', link: 'https://zooop.ai/' }],
+        links: SOCIAL_LINKS,
       },
     ],
   },
+]
+
+const RESUME: Record<'en' | 'zh', { title: string; entries: ResumeEntry[] }> = {
+  en: {
+    title: 'Résumé',
+    entries: EN_ENTRIES,
+  },
   zh: {
     title: 'Résumé',
-    entries: [
-      {
-        period: '2013 – 2017',
-        place: '中山大学',
-        role: '软件工程 · 本科',
-      },
-      {
-        period: '2017 – 2020',
-        place: 'HOTSAR 工作室 · 上海',
-        role: '联合创始人',
-        logo: { src: `${import.meta.env.BASE_URL}images/hotsar.jpg`, alt: 'HOTSAR' },
-        points: [
-          '联合创始人，团队人数 20+',
-          '服务客户：阿里系品牌、腾讯、网易、滴滴、华润、麦当劳…',
-          '负责：技术开发 / 创意策划 / 动画制作 / 团队管理',
-        ],
-      },
-      {
-        period: '2020 – 2025',
-        place: '坏打印机工作室 · 深圳',
-        role: '创始人',
-        logo: { src: `${import.meta.env.BASE_URL}images/bp.png`, alt: '坏打印机工作室' },
-        points: [
-          '创始人，团队人数 14',
-          '服务客户：王者荣耀 / 携程 / 字节 / 快手 / VIVO / 传音 / 小米…',
-          '负责：团队管理 / 创意策划 / 动画制作 / 技术开发',
-        ],
-      },
-      {
-        period: '2025 – 至今',
-        place: '自媒体博主',
-        groups: [
-          {
-            heading: '小郑还挺忙',
-            logoImg: `${import.meta.env.BASE_URL}images/buzyzheng.png`,
-            sub: '科技 DIY 博主',
-            items: ['抖音 12 万 · B站 8.7 万 · 小红书 2.3 万 关注'],
-            links: SOCIAL_LINKS,
-          },
-        ],
-      },
-      {
-        period: '2026 – 至今',
-        place: '独立开发',
-        groups: [{ logo: 'zooop', sub: 'AI 创作平台', link: 'https://zooop.ai/' }],
-      },
-    ],
+    entries: EN_ENTRIES,
   },
 }
 

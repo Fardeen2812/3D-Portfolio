@@ -1,38 +1,22 @@
-import { Suspense, useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useRef, useState } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import * as THREE from 'three'
-import Scene from './scene/Scene'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
-import LoadingScreen from './ui/LoadingScreen'
-import { useStore } from './store'
-
-function Backdrop() {
-  // 点击空白处收起详情
-  const setActive = useStore((s) => s.setActive)
-  return (
-    <mesh position={[0, 0, -40]} onClick={() => setActive(null)}>
-      <planeGeometry args={[600, 300]} />
-      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-    </mesh>
-  )
-}
 
 type Lang = 'en' | 'zh'
 
 const COPY = {
   en: {
-    title: 'About Sen',
+    title: 'About Fardeen',
     paragraphs: [
-      "I'm Sen — a creative technologist living where code meets art. I spend my days around coding, creativity, playful interaction & design, and CG work. I love studying and combining skills across different fields — to create, and to explore more possibilities.",
+      "I'm Fardeen — a DevOps & SRE engineer with 2.5+ years of experience designing scalable AWS and Azure infrastructure. I spend my days building automated CI/CD pipelines with Jenkins and ArgoCD, driving GitOps workflows, and improving reliability through Terraform and observability.",
     ],
   },
   zh: {
-    title: 'About Sen',
+    title: 'About Fardeen',
     paragraphs: [
-      '我是 Sen——一个游走在代码与艺术之间的创意技术人。我常年和 Coding、创意、有趣的交互 & 设计、CG 创作等打交道，喜欢研究并组合不同领域的技能，来创造并探索更多可能性。',
+      "I'm Fardeen — a DevOps & SRE engineer with 2.5+ years of experience designing scalable AWS and Azure infrastructure. I spend my days building automated CI/CD pipelines with Jenkins and ArgoCD, driving GitOps workflows, and improving reliability through Terraform and observability.",
     ],
   },
 }
@@ -92,9 +76,9 @@ function LangToggle({ lang, onToggle }: { lang: Lang; onToggle: () => void }) {
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>('zh')
-  const { scrollY } = useScroll()
-  // 作品区蒙层：以作品区顶部从视口底进入到视口中部的进度，驱动 3D 渐暗 + 模糊
+  const [lang] = useState<Lang>('en')
+  const { scrollY, scrollYProgress } = useScroll()
+  // 作品区蒙层：以作品区顶部从视口底进入到视口中部的进度，驱动背景渐暗
   const worksRef = useRef(null)
   const { scrollYProgress: worksProgress } = useScroll({
     target: worksRef,
@@ -103,15 +87,17 @@ export default function App() {
   const fogBg = useTransform(
     worksProgress,
     [0, 1],
-    ['rgba(8, 11, 18, 0)', 'rgba(8, 11, 18, 0.41)'] // 压暗减半（原 0.82）
+    ['rgba(8, 11, 18, 0)', 'rgba(8, 11, 18, 0.41)']
   )
-  const fogBlur = useTransform(worksProgress, [0, 1], ['blur(0px)', 'blur(10px)'])
-  // 滚动渐暗：离开首屏后压暗 3D 场景，保证履历文字可读
+  // 滚动驱动头像景别变化：首屏居中 → 履历区左移放大 → 作品区轻柔景深虚化
+  const avatarScale = useTransform(scrollYProgress, [0, 0.45, 1], [1.03, 1.16, 1.24])
+  const avatarX = useTransform(scrollYProgress, [0, 0.45, 1], ['0%', '-10%', '-5%'])
+  const avatarY = useTransform(scrollYProgress, [0, 0.45, 1], ['0%', '-3%', '-5%'])
+  const avatarBlur = useTransform(scrollYProgress, [0, 0.65, 1], ['blur(0px)', 'blur(0px)', 'blur(4px)'])
+  // 滚动渐暗：离开首屏后压暗背景，保证履历文字可读
   const scrimOpacity = useTransform(scrollY, [0, 520], [0, 0.4])
   // 首屏滚动提示随之淡出
   const cueOpacity = useTransform(scrollY, [0, 160], [1, 0])
-  // 首屏底部渐变底色：开始滑动后淡出
-  const heroGradientOpacity = useTransform(scrollY, [0, 240], [1, 0])
   // 磨砂右轨：进入履历区后淡入（首屏不磨砂）
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
   const railOpacity = useTransform(scrollY, [vh * 0.5, vh * 1.1], [0, 1])
@@ -120,23 +106,19 @@ export default function App() {
 
   return (
     <>
-      {/* 加载遮罩：模型全部加载完成前覆盖全屏，完成后淡出 */}
-      <LoadingScreen />
-
-      {/* 固定的 3D 背景 */}
-      <div className="scene-bg">
-        <Canvas
-          shadows={{ type: THREE.PCFShadowMap }}
-          dpr={[1, 1.5]}
-          camera={{ position: [0, 5, 19], fov: 39, near: 0.1, far: 500 }}
-          gl={{ antialias: false, stencil: false, depth: true, toneMapping: THREE.ACESFilmicToneMapping }}
-        >
-          <color attach="background" args={['#0a0e16']} />
-          <Suspense fallback={null}>
-            <Backdrop />
-            <Scene />
-          </Suspense>
-        </Canvas>
+      {/* 固定的滚动视差头像背景 */}
+      <div className="scene-bg" aria-hidden="true">
+        <motion.img
+          className="scene-bg-img"
+          src={`${import.meta.env.BASE_URL}images/avatar.jpg`}
+          alt="Fardeen Ali"
+          style={{
+            scale: avatarScale,
+            x: avatarX,
+            y: avatarY,
+            filter: avatarBlur,
+          }}
+        />
       </div>
 
       {/* 滚动渐暗蒙层 */}
@@ -170,12 +152,12 @@ export default function App() {
         <span className="hero-mark bl">+</span>
         <span className="hero-mark br">+</span>
         <div className="hero-meta hm-tl">
-          <span className="hm-name">Sen Zheng 郑越升</span>
-          <span>Creative Technologist</span>
+          <span className="hm-name">Fardeen Ali</span>
+          <span>DevOps / SRE Engineer</span>
         </div>
         <div className="hero-meta hm-tr">Portfolio — 2026</div>
-        <div className="hero-meta hm-bl">Code · Art · Play</div>
-        <div className="hero-meta hm-right">Based in Shenzhen</div>
+        <div className="hero-meta hm-bl">Cloud · GitOps · IaC</div>
+        <div className="hero-meta hm-right">Based in Noida, India</div>
       </motion.div>
 
       {/* 全屏胶片噪点蒙层（multiply 混合） */}
