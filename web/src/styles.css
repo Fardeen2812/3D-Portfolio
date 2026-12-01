@@ -1782,3 +1782,19 @@ canvas {
     justify-content: center;
   }
 }
+
+.sticker-logo-pill {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sticker-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}

@@ -61,6 +61,180 @@ function roundRect(
   ctx.closePath()
 }
 
+function drawToolLogo(ctx: CanvasRenderingContext2D, id: string, cx: number, cy: number) {
+  ctx.save()
+  ctx.translate(cx, cy)
+
+  switch (id) {
+    case 'aws': {
+      ctx.fillStyle = '#FFFFFF'
+      ctx.font = 'bold 17px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('aws', 0, -4)
+      ctx.strokeStyle = '#FF9900'
+      ctx.lineWidth = 3
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.arc(0, -1, 13, 0.18 * Math.PI, 0.82 * Math.PI)
+      ctx.stroke()
+      ctx.fillStyle = '#FF9900'
+      ctx.beginPath()
+      ctx.moveTo(10, 6)
+      ctx.lineTo(15, 7)
+      ctx.lineTo(12, 12)
+      ctx.closePath()
+      ctx.fill()
+      break
+    }
+    case 'k8s': {
+      ctx.fillStyle = '#FFFFFF'
+      ctx.beginPath()
+      for (let i = 0; i < 7; i++) {
+        const a = (i * Math.PI * 2) / 7 - Math.PI / 2
+        const x = Math.cos(a) * 16
+        const y = Math.sin(a) * 16
+        if (i === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = '#326CE5'
+      ctx.lineWidth = 2.4
+      ctx.beginPath()
+      ctx.arc(0, 0, 7, 0, Math.PI * 2)
+      ctx.stroke()
+      for (let i = 0; i < 7; i++) {
+        const a = (i * Math.PI * 2) / 7 - Math.PI / 2
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(Math.cos(a) * 12, Math.sin(a) * 12)
+        ctx.stroke()
+      }
+      break
+    }
+    case 'terraform': {
+      ctx.fillStyle = '#D8B4FE'
+      ctx.beginPath()
+      ctx.moveTo(-12, -14)
+      ctx.lineTo(-2, -9)
+      ctx.lineTo(-2, 1)
+      ctx.lineTo(-12, -4)
+      ctx.closePath()
+      ctx.fill()
+
+      ctx.fillStyle = '#FFFFFF'
+      ctx.beginPath()
+      ctx.moveTo(0, -8)
+      ctx.lineTo(10, -3)
+      ctx.lineTo(10, 7)
+      ctx.lineTo(0, 2)
+      ctx.closePath()
+      ctx.fill()
+
+      ctx.beginPath()
+      ctx.moveTo(0, 4)
+      ctx.lineTo(10, 9)
+      ctx.lineTo(10, 18)
+      ctx.lineTo(0, 13)
+      ctx.closePath()
+      ctx.fill()
+      break
+    }
+    case 'azure': {
+      ctx.fillStyle = '#7DD3FC'
+      ctx.beginPath()
+      ctx.moveTo(-14, 12)
+      ctx.lineTo(-2, -14)
+      ctx.lineTo(5, -14)
+      ctx.lineTo(-4, 12)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#FFFFFF'
+      ctx.beginPath()
+      ctx.moveTo(-1, -4)
+      ctx.lineTo(6, -14)
+      ctx.lineTo(15, 12)
+      ctx.lineTo(2, 12)
+      ctx.lineTo(6, 5)
+      ctx.closePath()
+      ctx.fill()
+      break
+    }
+    case 'docker': {
+      ctx.fillStyle = '#FFFFFF'
+      // Container blocks
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (r === 1 && c === 0) continue
+          ctx.fillRect(-12 + c * 6, -10 + r * 5, 4.5, 4)
+        }
+      }
+      // Whale body
+      ctx.beginPath()
+      ctx.moveTo(-16, 1)
+      ctx.lineTo(13, 1)
+      ctx.quadraticCurveTo(15, 12, 0, 13)
+      ctx.quadraticCurveTo(-15, 13, -16, 1)
+      ctx.fill()
+      break
+    }
+    case 'jenkins': {
+      ctx.fillStyle = '#FDE68A'
+      ctx.beginPath()
+      ctx.arc(0, -2, 11, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#1F2937'
+      ctx.fillRect(-8, 8, 16, 7)
+      ctx.fillStyle = '#FFFFFF'
+      ctx.beginPath()
+      ctx.arc(-4, -3, 2, 0, Math.PI * 2)
+      ctx.arc(4, -3, 2, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'prometheus': {
+      ctx.strokeStyle = '#FFFFFF'
+      ctx.lineWidth = 2.6
+      ctx.beginPath()
+      ctx.arc(0, 0, 13, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = '#FED7AA'
+      ctx.beginPath()
+      ctx.moveTo(0, -10)
+      ctx.quadraticCurveTo(8, -1, 4, 6)
+      ctx.lineTo(-4, 6)
+      ctx.quadraticCurveTo(-8, -1, 0, -10)
+      ctx.fill()
+      ctx.fillRect(-6, 8, 12, 2.5)
+      break
+    }
+    case 'argocd': {
+      ctx.strokeStyle = '#FFFFFF'
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      ctx.arc(0, 0, 12, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = '#FEF08A'
+      ctx.beginPath()
+      ctx.arc(0, -2, 6, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#FFFFFF'
+      ctx.fillRect(-6, 5, 12, 3)
+      break
+    }
+    default: {
+      ctx.fillStyle = '#FFFFFF'
+      ctx.font = 'bold 16px "JetBrains Mono", monospace'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(id.slice(0, 2).toUpperCase(), 0, 0)
+    }
+  }
+
+  ctx.restore()
+}
+
 function createStickerTexture(sticker: StickerDef) {
   const canvas = document.createElement('canvas')
   canvas.width = 256
@@ -81,19 +255,17 @@ function createStickerTexture(sticker: StickerDef) {
     ctx.fillStyle = sticker.bg
     ctx.fill()
 
-    ctx.fillStyle = sticker.accent
-    ctx.beginPath()
-    ctx.arc(46, 72, 10, 0, Math.PI * 2)
-    ctx.fill()
+    // Draw actual tool logo on the left
+    drawToolLogo(ctx, sticker.id, 52, 72)
 
     ctx.fillStyle = sticker.fg
-    ctx.font = 'bold 30px "JetBrains Mono", monospace'
+    ctx.font = 'bold 26px "JetBrains Mono", monospace'
     ctx.textBaseline = 'middle'
-    ctx.fillText(sticker.label, 68, 64)
+    ctx.fillText(sticker.label, 80, 62)
 
     ctx.fillStyle = sticker.accent
-    ctx.font = '600 15px "JetBrains Mono", monospace'
-    ctx.fillText(sticker.sub.toUpperCase(), 69, 94)
+    ctx.font = '600 13px "JetBrains Mono", monospace'
+    ctx.fillText(sticker.sub.toUpperCase(), 81, 92)
   }
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
@@ -131,6 +303,60 @@ function createSeamlessAlphaMap() {
   return tex
 }
 
+function createEyeOverlayTexture() {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size)
+    // Dark brown iris
+    ctx.fillStyle = '#3b2113'
+    ctx.beginPath()
+    ctx.arc(64, 64, 46, 0, Math.PI * 2)
+    ctx.fill()
+    // Black pupil
+    ctx.fillStyle = '#0c0b0c'
+    ctx.beginPath()
+    ctx.arc(64, 64, 24, 0, Math.PI * 2)
+    ctx.fill()
+    // Crisp white specular catchlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
+    ctx.beginPath()
+    ctx.arc(78, 48, 10, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+function createScleraMaskTexture() {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    const grad = ctx.createRadialGradient(64, 64, 18, 64, 64, 62)
+    grad.addColorStop(0, 'rgba(242, 236, 226, 0.98)')
+    grad.addColorStop(0.68, 'rgba(235, 228, 217, 0.82)')
+    grad.addColorStop(1, 'rgba(235, 228, 217, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, size, size)
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+// Exact eye coordinates derived from avatar.jpg (896x1200) on 3.8-tall plane
+const LEFT_EYE_BASE = new THREE.Vector3(-0.262, 0.876, 0.305)
+const RIGHT_EYE_BASE = new THREE.Vector3(0.214, 0.861, 0.305)
+
 export default function AvatarStage({
   slapRequest,
   clearSeq,
@@ -141,6 +367,8 @@ export default function AvatarStage({
   const { camera, size, scene } = useThree()
   const rootRef = useRef<THREE.Group>(null)
   const photoMeshRef = useRef<THREE.Mesh>(null)
+  const leftIrisRef = useRef<THREE.Mesh>(null)
+  const rightIrisRef = useRef<THREE.Mesh>(null)
   const stickerRefs = useRef<(THREE.Mesh | null)[]>([])
   const slappedRef = useRef<{ mesh: THREE.Mesh; parent: THREE.Object3D }[]>([])
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
@@ -148,6 +376,8 @@ export default function AvatarStage({
   const [photoGeo, setPhotoGeo] = useState<THREE.PlaneGeometry | null>(null)
   const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null)
   const alphaMap = useMemo(() => createSeamlessAlphaMap(), [])
+  const eyeTex = useMemo(() => createEyeOverlayTexture(), [])
+  const scleraTex = useMemo(() => createScleraMaskTexture(), [])
 
   const pointer = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
   const currentCamPos = useRef(new THREE.Vector3(0, 0.35, 5.1))
@@ -192,7 +422,6 @@ export default function AvatarStage({
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  // Slap sticker onto the Photo Avatar / 3D stage
   useEffect(() => {
     if (!slapRequest || !rootRef.current) return
     const tex = createStickerTexture(slapRequest.sticker)
@@ -282,8 +511,18 @@ export default function AvatarStage({
     if (rootRef.current) {
       rootRef.current.position.x = currentCharX.current
       rootRef.current.position.y = Math.sin(elapsed * 1.6) * 0.035
-      rootRef.current.rotation.y = ptr.x * 0.22
-      rootRef.current.rotation.x = -ptr.y * 0.12
+      rootRef.current.rotation.y = ptr.x * 0.18
+      rootRef.current.rotation.x = -ptr.y * 0.09
+    }
+
+    // Rotate / shift eyes smoothly toward cursor inside eye sockets
+    const eyeDx = THREE.MathUtils.clamp(ptr.x * 0.042, -0.045, 0.045)
+    const eyeDy = THREE.MathUtils.clamp(ptr.y * 0.024, -0.026, 0.026)
+    if (leftIrisRef.current) {
+      leftIrisRef.current.position.set(LEFT_EYE_BASE.x + eyeDx, LEFT_EYE_BASE.y + eyeDy, LEFT_EYE_BASE.z + 0.008)
+    }
+    if (rightIrisRef.current) {
+      rightIrisRef.current.position.set(RIGHT_EYE_BASE.x + eyeDx, RIGHT_EYE_BASE.y + eyeDy, RIGHT_EYE_BASE.z + 0.008)
     }
 
     ORBIT_CONFIGS.forEach((cfg, idx) => {
@@ -304,14 +543,41 @@ export default function AvatarStage({
   return (
     <group ref={rootRef}>
       {photoGeo && photoTex && (
-        <mesh ref={photoMeshRef} geometry={photoGeo} position={[0, 0.08, 0.05]}>
-          <meshBasicMaterial
-            map={photoTex}
-            alphaMap={alphaMap}
-            transparent
-            side={THREE.DoubleSide}
-          />
-        </mesh>
+        <>
+          <mesh ref={photoMeshRef} geometry={photoGeo} position={[0, 0.08, 0.05]}>
+            <meshBasicMaterial
+              map={photoTex}
+              alphaMap={alphaMap}
+              transparent
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+
+          {/* Soft sclera masks + cursor-tracking irises */}
+          <mesh position={[LEFT_EYE_BASE.x, LEFT_EYE_BASE.y, LEFT_EYE_BASE.z]}>
+            <planeGeometry args={[0.16, 0.13]} />
+            <meshBasicMaterial map={scleraTex} transparent depthWrite={false} />
+          </mesh>
+          <mesh position={[RIGHT_EYE_BASE.x, RIGHT_EYE_BASE.y, RIGHT_EYE_BASE.z]}>
+            <planeGeometry args={[0.16, 0.13]} />
+            <meshBasicMaterial map={scleraTex} transparent depthWrite={false} />
+          </mesh>
+
+          <mesh
+            ref={leftIrisRef}
+            position={[LEFT_EYE_BASE.x, LEFT_EYE_BASE.y, LEFT_EYE_BASE.z + 0.008]}
+          >
+            <planeGeometry args={[0.125, 0.125]} />
+            <meshBasicMaterial map={eyeTex} transparent depthWrite={false} />
+          </mesh>
+          <mesh
+            ref={rightIrisRef}
+            position={[RIGHT_EYE_BASE.x, RIGHT_EYE_BASE.y, RIGHT_EYE_BASE.z + 0.008]}
+          >
+            <planeGeometry args={[0.125, 0.125]} />
+            <meshBasicMaterial map={eyeTex} transparent depthWrite={false} />
+          </mesh>
+        </>
       )}
 
       {ORBIT_CONFIGS.map((cfg, idx) => (
