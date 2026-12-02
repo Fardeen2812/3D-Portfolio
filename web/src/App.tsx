@@ -22,39 +22,15 @@ const COPY = {
 
 function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
   const { title, paragraphs } = COPY
-  const aboutRef = useRef(null)
-  // Start fade early when top of about hits 60% viewport height
-  const { scrollYProgress } = useScroll({
-    target: aboutRef,
-    offset: ['start 0.6', 'start start'],
-  })
-  const blur = useTransform(scrollYProgress, [0, 0.5], ['blur(0px)', 'blur(16px)'])
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
-  // Parallax: title rises faster with expanding letter-spacing; body rises slower
-  const titleY = useTransform(scrollYProgress, [0, 1], [0, -96])
-  const bodyY = useTransform(scrollYProgress, [0, 1], [0, -52])
-  const titleSpacing = useTransform(scrollYProgress, [0, 1], ['0.01em', '0.42em'])
   return (
     <section className="hero">
-      <motion.div
-        className="about"
-        lang="en"
-        ref={aboutRef}
-        style={{ filter: blur, opacity }}
-      >
-        {/* Keep entrance animation on inner wrapper so it doesn't override scroll opacity */}
-        <div className="about-intro">
-          <motion.h1 className="about-title" style={{ y: titleY, letterSpacing: titleSpacing }}>
-            {title}
-          </motion.h1>
-          <p className="hero-role">DevOps &amp; SRE Engineer</p>
-          {paragraphs.map((p, i) => (
-            <motion.p key={i} className="about-body" style={{ y: bodyY }}>
-              {p}
-            </motion.p>
-          ))}
-        </div>
-      </motion.div>
+      <div className="about" lang="en">
+        <h1 className="about-title">{title}</h1>
+        <p className="hero-role">DevOps &amp; SRE Engineer</p>
+        {paragraphs.map((p, i) => (
+          <p key={i} className="about-body">{p}</p>
+        ))}
+      </div>
       <nav className="hero-links" aria-label="Portfolio">
         <a className="contact-btn primary" href="#projects">View projects</a>
         <a className="contact-btn" href="#contact">Contact</a>
