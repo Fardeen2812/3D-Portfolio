@@ -245,7 +245,8 @@ canvas {
   display: block;
   text-transform: none;
   letter-spacing: 0.12em;
-  color: rgba(244, 241, 234, 0.7);
+  color: #fff;
+  text-shadow: 0 1px 4px #0a0e16;
 }
 .hm-tl {
   top: calc(var(--m) + 16px);
@@ -277,10 +278,10 @@ canvas {
 .about {
   text-align: center;
   pointer-events: none;
-  padding: 0 24px;
-}
-.about-intro {
-  animation: fadeDown 1.8s ease both;
+  max-width: calc(100% - 32px);
+  padding: 16px clamp(14px, 3vw, 32px);
+  border-radius: 16px;
+  background: rgba(10, 14, 22, 0.82);
 }
 
 .about-title {
@@ -289,8 +290,28 @@ canvas {
   font-size: clamp(30px, 7.2vw, 80px);
   line-height: 1;
   letter-spacing: 0.01em;
-  color: var(--ink);
+  color: #fff;
   margin-bottom: 0.3em;
+}
+
+.hero-role {
+  color: var(--ink);
+  font-size: clamp(14px, 2vw, 20px);
+  font-weight: 600;
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-inline: 24px;
+}
+
+.hero-links a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .about-body {
@@ -817,7 +838,6 @@ canvas {
   display: flex;
   align-items: stretch;
   height: 100%;
-  padding-left: 100vw;
   padding-right: 0;
   will-change: transform;
 }
@@ -1405,7 +1425,6 @@ canvas {
   .wk-track {
     flex-direction: column;
     height: auto;
-    padding-left: 0; 
     transform: none !important; 
   }
   .wk-card {

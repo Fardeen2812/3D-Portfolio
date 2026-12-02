@@ -4,7 +4,6 @@ banner: /works/covers/ad.jpg
 year: 2024
 role: DevOps & Automation Engineer
 tags: [Terraform, Jenkins, AWS CloudWatch, Microservices]
-link: https://github.com/Fardeen2812
 ---
 
 Automated full-stack cloud provisioning and continuous delivery for a distributed **Weather Hub Microservices Platform**.

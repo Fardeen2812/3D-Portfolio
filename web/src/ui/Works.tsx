@@ -120,7 +120,9 @@ function WorkDetail({
   const [bannerError, setBannerError] = useState(false)
   const doc = getWorkDoc(item.slug)
   const title = (doc && doc.title) || item.name
-  const banner = doc && doc.banner
+  const banner = doc?.banner?.startsWith('/')
+    ? `${import.meta.env.BASE_URL}${doc.banner.slice(1)}`
+    : doc?.banner
   const link = doc ? doc.link || item.link : null
   const tags = doc ? doc.tags || item.tags : null
   const sub = doc ? [item.meta, doc.role].filter(Boolean).join('  ·  ') : ''
@@ -254,7 +256,7 @@ export default function Works({ innerRef }: { innerRef: Ref<HTMLElement> }) {
   }, [active])
 
   return (
-    <section className="works" lang="en" ref={innerRef}>
+    <section className="works" id="projects" lang="en" ref={innerRef}>
       <div
         className="wk-gallery"
         ref={galleryRef}
