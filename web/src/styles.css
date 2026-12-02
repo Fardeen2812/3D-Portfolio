@@ -293,6 +293,26 @@ canvas {
   margin-bottom: 0.3em;
 }
 
+.hero-role {
+  color: var(--ink);
+  font-size: clamp(14px, 2vw, 20px);
+  font-weight: 600;
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-inline: 24px;
+}
+
+.hero-links a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .about-body {
   margin: 0.5em auto 0;
   max-width: min(660px, 88vw);
@@ -817,7 +837,6 @@ canvas {
   display: flex;
   align-items: stretch;
   height: 100%;
-  padding-left: 100vw;
   padding-right: 0;
   will-change: transform;
 }
@@ -1405,7 +1424,6 @@ canvas {
   .wk-track {
     flex-direction: column;
     height: auto;
-    padding-left: 0; 
     transform: none !important; 
   }
   .wk-card {

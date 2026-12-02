@@ -4,7 +4,6 @@ banner: /works/covers/ad.jpg
 year: 2024
 role: Cloud & Kubernetes Architecture
 tags: [AWS EKS, NGINX, Flask, Helm, ArgoCD, EBS]
-link: https://github.com/Fardeen2812
 ---
 
 Designed and deployed a production-grade, scalable 3-tier web architecture on **Amazon EKS** using **NGINX** as the ingress/reverse proxy and **Flask** microservices for the application tier.

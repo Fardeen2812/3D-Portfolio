@@ -14,9 +14,9 @@ import StickerWall from './ui/StickerWall'
 import Contact from './ui/Contact'
 
 const COPY = {
-  title: 'About Fardeen',
+  title: 'Fardeen Ali',
   paragraphs: [
-    "I'm Fardeen — a DevOps & SRE engineer with 2.5+ years of experience designing scalable AWS and Azure infrastructure. I spend my days building automated CI/CD pipelines with Jenkins and ArgoCD, driving GitOps workflows, and improving reliability through Terraform and observability.",
+    "I build cloud infrastructure on AWS and Azure, automate delivery with Jenkins and Argo CD, and improve reliability through Terraform and observability.",
   ],
 }
 
@@ -47,6 +47,7 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
           <motion.h1 className="about-title" style={{ y: titleY, letterSpacing: titleSpacing }}>
             {title}
           </motion.h1>
+          <p className="hero-role">DevOps &amp; SRE Engineer</p>
           {paragraphs.map((p, i) => (
             <motion.p key={i} className="about-body" style={{ y: bodyY }}>
               {p}
@@ -54,6 +55,10 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
           ))}
         </div>
       </motion.div>
+      <nav className="hero-links" aria-label="Portfolio">
+        <a className="contact-btn primary" href="#projects">View projects</a>
+        <a className="contact-btn" href="#contact">Contact</a>
+      </nav>
       <motion.div className="scroll-cue" style={{ opacity: cueOpacity }} aria-hidden="true">
         <span className="scroll-cue-label">SCROLL</span>
         <span className="scroll-cue-track">
