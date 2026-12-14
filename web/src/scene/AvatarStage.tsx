@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, Suspense } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import usePortraitCamera from './usePortraitCamera'
 import AvatarBust from './AvatarBust'
 
 export interface StickerDef {
@@ -25,17 +26,6 @@ export const DEVOPS_STICKERS: StickerDef[] = [
   { id: 'ansible', label: 'Ansible', sub: 'Automation', bg: '#1A1A1A', fg: '#FFFFFF', accent: '#EE0000', rot: -3 },
   { id: 'splunk', label: 'Splunk', sub: 'Logs / SIEM', bg: '#1E293B', fg: '#65A637', accent: '#FFFFFF', rot: 3 },
   { id: 'servicenow', label: 'ServiceNow', sub: 'ITSM / ICC', bg: '#293E40', fg: '#81B5A1', accent: '#FFFFFF', rot: -2 },
-]
-
-const ORBIT_CONFIGS = [
-  { sticker: DEVOPS_STICKERS[0], pos: [-1.52, 0.95, 0.35] as const, rotZ: 0.18, phase: 0.0 },
-  { sticker: DEVOPS_STICKERS[1], pos: [1.52, 1.0, 0.25] as const, rotZ: -0.16, phase: 1.1 },
-  { sticker: DEVOPS_STICKERS[2], pos: [1.68, 0.15, 0.45] as const, rotZ: 0.12, phase: 2.2 },
-  { sticker: DEVOPS_STICKERS[3], pos: [-1.66, 0.1, 0.4] as const, rotZ: -0.14, phase: 3.1 },
-  { sticker: DEVOPS_STICKERS[4], pos: [1.42, -0.7, 0.55] as const, rotZ: -0.2, phase: 4.0 },
-  { sticker: DEVOPS_STICKERS[5], pos: [-1.4, -0.72, 0.5] as const, rotZ: 0.15, phase: 5.0 },
-  { sticker: DEVOPS_STICKERS[6], pos: [0.98, 1.45, -0.25] as const, rotZ: -0.1, phase: 1.7 },
-  { sticker: DEVOPS_STICKERS[7], pos: [-0.98, 1.42, -0.2] as const, rotZ: 0.14, phase: 2.8 },
 ]
 
 export interface SlapRequest {
@@ -285,19 +275,13 @@ export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
   clearSeq: number
   reducedMotion: boolean
 }) {
-  const { camera, size } = useThree()
-  const root = useRef<THREE.Group>(null)
+  const { camera } = useThree()
+  usePortraitCamera(reducedMotion)
   const figure = useRef<THREE.Group>(null)
-  const orbit = useRef<THREE.Group>(null)
-  const floating = useRef<(THREE.Mesh | null)[]>([])
   const placed = useRef<StickerMesh[]>([])
   const pointer = useRef({ x: 0, y: 0 })
-  const gaze = useRef({ x: 0, y: 0 })
+  const gaze = useRef(new THREE.Vector2())
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
-  const floatingTextures = useMemo(
-    () => ORBIT_CONFIGS.map(({ sticker }) => createStickerTexture(sticker)), []
-  )
-
   useEffect(() => {
     if (reducedMotion) return
     const move = (event: PointerEvent) => {
@@ -316,10 +300,9 @@ export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
   }, [reducedMotion])
 
   useEffect(() => () => {
-    floatingTextures.forEach((texture) => texture.dispose())
     placed.current.forEach(disposeSticker)
     placed.current = []
-  }, [floatingTextures])
+  }, [])
 
   useEffect(() => {
     const bust = figure.current
@@ -368,39 +351,16 @@ export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
   }, [clearSeq])
 
   useFrame(({ clock }, delta) => {
-    const stage = root.current
     const bust = figure.current
-    if (!stage || !bust) return
+    if (!bust) return
     const time = reducedMotion ? 0 : clock.elapsedTime
-    const scroll = window.scrollY / Math.max(size.height, 1)
-    const desktop = size.width >= 900
-    const turn = reducedMotion ? 0 : THREE.MathUtils.smoothstep(scroll, 0.18, 1.32)
     const x = reducedMotion ? 0 : pointer.current.x
     const y = reducedMotion ? 0 : pointer.current.y
     const follow = 1 - Math.exp(-7 * delta)
-    const aspect = size.width / Math.max(size.height, 1)
-
     gaze.current.x = THREE.MathUtils.lerp(gaze.current.x, x, follow)
     gaze.current.y = THREE.MathUtils.lerp(gaze.current.y, y, follow)
-    stage.position.x = THREE.MathUtils.lerp(stage.position.x, desktop ? -1.18 * turn : 0, follow)
-    stage.position.y = (desktop ? 0.24 : 0.43) + Math.sin(time * 1.6) * 0.028
-    stage.scale.setScalar(THREE.MathUtils.clamp(aspect / 0.67, 0.73, 0.96))
-    bust.rotation.set(-gaze.current.y * 0.14, -0.46 + gaze.current.x * 0.46 + turn * 0.32, 0)
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, 5.65 - (desktop ? 0.42 : 0.2) * turn, follow)
-
-    if (orbit.current) orbit.current.rotation.y = gaze.current.x * 0.16 + turn * 0.3
-    floating.current.forEach((mesh, index) => {
-      if (!mesh) return
-      const { pos, phase, rotZ } = ORBIT_CONFIGS[index]
-      const mobile = aspect < 0.85
-      mesh.position.set(
-        pos[0] * (mobile ? 0.58 : 1) + Math.sin(time * 0.75 + phase) * 0.15,
-        pos[1] + Math.sin(time * 1.25 + phase) * 0.09,
-        pos[2] + Math.cos(time * 0.75 + phase) * 0.18,
-      )
-      mesh.rotation.set(0, -mesh.position.x * 0.16, rotZ)
-      mesh.scale.setScalar(mobile ? 0.57 : 1)
-    })
+    bust.position.y = Math.sin(time * 1.2) * 0.012
+    bust.rotation.set(-gaze.current.y * 0.075, gaze.current.x * 0.14, 0)
     placed.current.forEach((mesh) => {
       mesh.scale.setScalar(reducedMotion ? 1 : THREE.MathUtils.lerp(mesh.scale.x, 1, 1 - Math.exp(-15 * delta)))
     })
@@ -408,25 +368,13 @@ export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
 
   return (
     <>
-      <hemisphereLight args={['#e4edff', '#786266', 1.75]} />
-      <directionalLight position={[3, 4, 5]} color="#ffd7b5" intensity={2.25} />
-      <directionalLight position={[-3, 2, 4]} color="#c5ddff" intensity={1.15} />
-      <directionalLight position={[-3, 1, -3]} color="#87c9ff" intensity={2.1} />
-      <group ref={root}>
-        <group ref={figure}>
-          <Suspense fallback={null}>
-            <AvatarBust />
-          </Suspense>
-        </group>
-        <group ref={orbit}>
-          {ORBIT_CONFIGS.map(({ sticker, pos, rotZ }, index) => (
-            <mesh key={sticker.id} ref={(mesh) => { floating.current[index] = mesh }}
-              position={[...pos]} rotation={[0, 0, rotZ]}>
-              <planeGeometry args={[0.69, 0.385]} />
-              <meshBasicMaterial map={floatingTextures[index]} transparent depthWrite={false} toneMapped={false} />
-            </mesh>
-          ))}
-        </group>
+      <hemisphereLight args={['#fffaf2', '#d2c6b9', 2.9]} />
+      <directionalLight position={[4, 4, 5]} color="#ffddc8" intensity={1.65} />
+      <directionalLight position={[-4, 2, -3]} color="#b3d9ff" intensity={3.6} />
+      <group ref={figure}>
+        <Suspense fallback={null}>
+          <AvatarBust gaze={gaze} />
+        </Suspense>
       </group>
     </>
   )

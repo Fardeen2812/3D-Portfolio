@@ -1,3 +1,9 @@
+@font-face {
+  font-family: 'Mansalva';
+  src: url('/fonts/mansalva-400.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   --ink: #f4f1ea;
   --muted: rgba(244, 241, 234, 0.6);
@@ -41,7 +47,7 @@ canvas {
   z-index: 0;
   pointer-events: none; 
   overflow: hidden;
-  background: radial-gradient(ellipse at 47% 39%, #394d53 0%, #202f39 42%, #0d1420 82%);
+  background: linear-gradient(170deg, #879e83, #b7bd9f 58%, #d7cfae);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -112,22 +118,27 @@ canvas {
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding-bottom: 6vh;
+  min-height: 100svh;
 }
 
 .hero-gradient {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 35vh;
-  z-index: 2;
+  position: absolute;
+  inset: 50% 0 0;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(9, 33, 22, 0.5) 0%, rgba(9, 33, 22, 0) 100%);
+  background: linear-gradient(transparent, rgba(14, 30, 24, 0.56));
+}
+
+.hero {
+  position: relative;
+  padding-bottom: 4vh;
+}
+
+.hero > :where(.about, .hero-links, .scroll-cue) {
+  position: relative;
 }
 
 .scroll-cue {
-  margin-top: 3vh;
+  margin-top: 2vh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -146,7 +157,7 @@ canvas {
 .scroll-cue-track {
   position: relative;
   width: 1px;
-  height: 44px;
+  height: 28px;
   overflow: hidden;
   background: linear-gradient(rgba(244, 241, 234, 0.28), rgba(244, 241, 234, 0.04));
 }
@@ -239,7 +250,8 @@ canvas {
   letter-spacing: 0.26em;
   text-transform: uppercase;
   line-height: 1.6;
-  color: rgba(244, 241, 234, 0.46);
+  color: #fff;
+  text-shadow: 0 1px 4px #26382b;
 }
 .hero-meta .hm-name {
   display: block;
@@ -276,52 +288,57 @@ canvas {
 }
 
 .about {
+  padding: 0 20px;
   text-align: center;
-  pointer-events: none;
-  max-width: calc(100% - 32px);
-  padding: 16px clamp(14px, 3vw, 32px);
-  border-radius: 16px;
-  background: rgba(10, 14, 22, 0.82);
+  text-shadow: 0 2px 8px #16261f, 0 1px 3px #16261f;
 }
 
 .about-title {
-  font-family: 'Mansalva', cursive;
-  font-weight: 400;
-  font-size: clamp(30px, 7.2vw, 80px);
-  line-height: 1;
-  letter-spacing: 0.01em;
-  color: #fff;
-  margin-bottom: 0.3em;
+  font: 400 clamp(38px, min(6vw, 8vh), 84px)/1.1 'Mansalva', cursive;
+  color: white;
 }
 
 .hero-role {
-  color: var(--ink);
-  font-size: clamp(14px, 2vw, 20px);
+  margin-top: 8px;
+  font-size: 14px;
   font-weight: 600;
+}
+
+.about-body {
+  max-width: 570px;
+  margin: 8px auto 0;
+  font-size: clamp(12px, 1vw, 15px);
+  line-height: 1.5;
+  color: white;
 }
 
 .hero-links {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 20px;
-  padding-inline: 24px;
+  gap: 26px;
+  margin-top: 12px;
 }
 
-.hero-links a:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
+.hero-links .contact-btn {
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid currentColor;
+  color: white;
+  background: transparent;
+  text-shadow: 0 1px 4px #16261f;
 }
 
-.about-body {
-  margin: 0.5em auto 0;
-  max-width: min(660px, 88vw);
-  font-family: 'Cormorant Upright', 'Chiron GoRound TC', 'PingFang SC', 'Microsoft YaHei', serif;
-  font-weight: 500;
-  font-size: clamp(8px, 1.05vw, 16px);
-  line-height: 1.2;
-  color: var(--ink);
+.hero-links .contact-btn:hover {
+  background: transparent;
+  color: #fff2c8;
+}
+
+@media (max-height: 700px) {
+  .hero .scroll-cue { display: none; }
+  .about-title { font-size: 34px; }
+  .about-body { display: none; }
 }
 
 .about-link {
@@ -1401,7 +1418,7 @@ canvas {
 /* Mobile responsive rules (<= 640px) */
 @media (max-width: 640px) {
   .tl-body {
-    background: rgba(10, 13, 20, 0.4);
+    background: rgba(10, 13, 20, 0.76);
     border-radius: 16px;
     padding: 20px 22px;
   }

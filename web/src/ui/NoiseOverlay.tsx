@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, invalidate, useFrame } from '@react-three/fiber'
 import { DoubleSide, Vector2 } from 'three'
 
-const CONFIG = { zIndex: 100, opacity: 0.5, alpha: 1 }
+const CONFIG = { zIndex: 2, opacity: 0.2, alpha: 1 }
 const SHADER_VERSION = 'noise-v1'
 const num = (v: number) => v.toFixed(3)
 

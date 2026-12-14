@@ -13,7 +13,7 @@ import StickerWall from './ui/StickerWall'
 import Contact from './ui/Contact'
 
 const COPY = {
-  title: 'Fardeen Ali',
+  title: 'About Fardeen',
   paragraphs: [
     "I build cloud infrastructure on AWS and Azure, automate delivery with Jenkins and Argo CD, and improve reliability through Terraform and observability.",
   ],
@@ -23,6 +23,7 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
   const { title, paragraphs } = COPY
   return (
     <section className="hero">
+      <div className="hero-gradient" aria-hidden="true" />
       <div className="about" lang="en">
         <h1 className="about-title">{title}</h1>
         <p className="hero-role">DevOps &amp; SRE Engineer</p>
@@ -31,7 +32,7 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
         ))}
       </div>
       <nav className="hero-links" aria-label="Portfolio">
-        <a className="contact-btn primary" href="#projects">View projects</a>
+        <a className="contact-btn" href="#projects">View projects</a>
         <a className="contact-btn" href="#contact">Contact</a>
       </nav>
       <motion.div className="scroll-cue" style={{ opacity: cueOpacity }} aria-hidden="true">
@@ -121,7 +122,7 @@ export default function App() {
     ['rgba(8, 11, 18, 0)', 'rgba(8, 11, 18, 0.41)']
   )
   // Scroll scrim: darken right side after leaving hero for resume readability
-  const scrimOpacity = useTransform(scrollY, [0, 520], [0, 0.4])
+  const scrimOpacity = useTransform(scrollY, [0, 520], [0, 0.7])
   // Hero scroll cue fade out
   const cueOpacity = useTransform(scrollY, [0, 160], [1, 0])
   // Frosted right rail: fade in when entering resume section
@@ -132,12 +133,12 @@ export default function App() {
 
   return (
     <>
-      {/* Fixed interactive 3D avatar & floating DevOps stickers stage */}
+      {/* Interactive portrait */}
       <div className="scene-bg" aria-hidden="true">
         {hasWebGL ? (
           <Canvas
             dpr={[1, 1.5]}
-            camera={{ position: [0, 0.35, 5.65], fov: 38, near: 0.1, far: 40 }}
+            camera={{ position: [0, 0.22, 7.65], fov: 24, near: 0.1, far: 40 }}
           >
             <AvatarStage slapRequest={slapRequest} clearSeq={clearSeq} reducedMotion={reducedMotion} />
           </Canvas>
@@ -150,6 +151,7 @@ export default function App() {
       {hasWebGL && (
         <div className="mode-bar">
           <button
+            aria-pressed={stickerMode}
             className={`mode-pill${stickerMode ? ' is-sticker-on' : ''}`}
             onClick={() => {
               const next = !stickerMode
@@ -196,7 +198,7 @@ export default function App() {
           <span className="hm-name">Fardeen Ali</span>
           <span>DevOps / SRE Engineer</span>
         </div>
-        <div className="hero-meta hm-tr">Portfolio — 2026</div>
+
         <div className="hero-meta hm-bl">Cloud · GitOps · IaC</div>
         <div className="hero-meta hm-right">Based in Noida, India</div>
       </motion.div>
