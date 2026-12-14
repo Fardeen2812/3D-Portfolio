@@ -4,6 +4,27 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Cormorant Upright';
+  src: url('/fonts/cormorant-upright-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Upright';
+  src: url('/fonts/cormorant-upright-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Upright';
+  src: url('/fonts/cormorant-upright-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 :root {
   --ink: #f4f1ea;
   --muted: rgba(244, 241, 234, 0.6);

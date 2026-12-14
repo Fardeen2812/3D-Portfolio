@@ -279,25 +279,28 @@ export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
   usePortraitCamera(reducedMotion)
   const figure = useRef<THREE.Group>(null)
   const placed = useRef<StickerMesh[]>([])
-  const pointer = useRef({ x: 0, y: 0 })
+  const pointer = useRef<THREE.Vector2 | null>(null)
+  const eyeCenter = useMemo(() => new THREE.Vector3(), [])
   const gaze = useRef(new THREE.Vector2())
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
   useEffect(() => {
-    if (reducedMotion) return
     const move = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return
-      pointer.current.x = event.clientX / window.innerWidth * 2 - 1
-      pointer.current.y = 1 - event.clientY / window.innerHeight * 2
+      pointer.current ??= new THREE.Vector2()
+      pointer.current.set(event.clientX / window.innerWidth * 2 - 1, 1 - event.clientY / window.innerHeight * 2)
     }
-    const reset = () => { pointer.current = { x: 0, y: 0 } }
+    const reset = () => { pointer.current = null }
 
     window.addEventListener('pointermove', move, { passive: true })
+    window.addEventListener('pointerdown', move, { passive: true })
+    window.addEventListener('blur', reset)
     document.documentElement.addEventListener('pointerleave', reset)
     return () => {
       window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerdown', move)
+      window.removeEventListener('blur', reset)
       document.documentElement.removeEventListener('pointerleave', reset)
     }
-  }, [reducedMotion])
+  }, [])
 
   useEffect(() => () => {
     placed.current.forEach(disposeSticker)
@@ -354,28 +357,26 @@ export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
     const bust = figure.current
     if (!bust) return
     const time = reducedMotion ? 0 : clock.elapsedTime
-    const x = reducedMotion ? 0 : pointer.current.x
-    const y = reducedMotion ? 0 : pointer.current.y
-    const follow = 1 - Math.exp(-7 * delta)
+    eyeCenter.set(0, 0.55, 0.45).project(camera)
+    const target = pointer.current
+    const x = target ? Math.tanh((target.x - eyeCenter.x) * 2.4) : 0
+    const y = target ? Math.tanh((target.y - eyeCenter.y) * 2.4) : 0
+    const follow = 1 - Math.exp(-12 * delta)
     gaze.current.x = THREE.MathUtils.lerp(gaze.current.x, x, follow)
     gaze.current.y = THREE.MathUtils.lerp(gaze.current.y, y, follow)
     bust.position.y = Math.sin(time * 1.2) * 0.012
-    bust.rotation.set(-gaze.current.y * 0.075, gaze.current.x * 0.14, 0)
+    const tilt = reducedMotion ? 0 : 1
+    bust.rotation.set(-gaze.current.y * 0.04 * tilt, gaze.current.x * 0.075 * tilt, 0)
     placed.current.forEach((mesh) => {
       mesh.scale.setScalar(reducedMotion ? 1 : THREE.MathUtils.lerp(mesh.scale.x, 1, 1 - Math.exp(-15 * delta)))
     })
   })
 
   return (
-    <>
-      <hemisphereLight args={['#fffaf2', '#d2c6b9', 2.9]} />
-      <directionalLight position={[4, 4, 5]} color="#ffddc8" intensity={1.65} />
-      <directionalLight position={[-4, 2, -3]} color="#b3d9ff" intensity={3.6} />
-      <group ref={figure}>
-        <Suspense fallback={null}>
-          <AvatarBust gaze={gaze} />
-        </Suspense>
-      </group>
-    </>
+    <group ref={figure}>
+      <Suspense fallback={null}>
+        <AvatarBust gaze={gaze} />
+      </Suspense>
+    </group>
   )
 }
