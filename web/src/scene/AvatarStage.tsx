@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, Suspense } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import AvatarBust from './AvatarBust'
 
 export interface StickerDef {
   id: string
@@ -270,291 +271,163 @@ function createStickerTexture(sticker: StickerDef) {
   return tex
 }
 
-function createSeamlessAlphaMap() {
-  const size = 512
-  const c = document.createElement('canvas')
-  c.width = size
-  c.height = size
-  const ctx = c.getContext('2d')
-  if (ctx) {
-    ctx.fillStyle = '#000000'
-    ctx.fillRect(0, 0, size, size)
-    const grad = ctx.createRadialGradient(
-      size * 0.5,
-      size * 0.46,
-      size * 0.16,
-      size * 0.5,
-      size * 0.48,
-      size * 0.48
-    )
-    grad.addColorStop(0.0, 'rgba(255, 255, 255, 1)')
-    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.96)')
-    grad.addColorStop(0.78, 'rgba(255, 255, 255, 0.55)')
-    grad.addColorStop(0.94, 'rgba(255, 255, 255, 0.1)')
-    grad.addColorStop(1.0, 'rgba(255, 255, 255, 0)')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, size, size)
-  }
-  const tex = new THREE.CanvasTexture(c)
-  tex.needsUpdate = true
-  return tex
+type StickerMesh = THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+
+function disposeSticker(mesh: StickerMesh) {
+  mesh.removeFromParent()
+  mesh.geometry.dispose()
+  mesh.material.map?.dispose()
+  mesh.material.dispose()
 }
 
-const VERTEX_SHADER = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
-
-// Warps only the two iris regions of avatar.jpg smoothly toward the cursor (zero extra meshes)
-const FRAGMENT_SHADER = /* glsl */ `
-  uniform sampler2D uMap;
-  uniform sampler2D uAlpha;
-  uniform vec2 uEyeOffset;
-  varying vec2 vUv;
-
-  void main() {
-    vec2 leftCenter = vec2(0.4004, 0.6780);
-    vec2 rightCenter = vec2(0.5900, 0.6780);
-    vec2 eyeRadius = vec2(0.042, 0.020);
-
-    float w = max(
-      smoothstep(1.0, 0.35, length((vUv - leftCenter) / eyeRadius)),
-      smoothstep(1.0, 0.35, length((vUv - rightCenter) / eyeRadius))
-    );
-
-    vec2 warpedUv = vUv - uEyeOffset * w;
-    vec4 tex = texture2D(uMap, warpedUv);
-    float alpha = texture2D(uAlpha, vUv).r;
-    gl_FragColor = vec4(tex.rgb, tex.a * alpha);
-    #include <colorspace_fragment>
-  }
-`
-
-export default function AvatarStage({
-  slapRequest,
-  clearSeq,
-}: {
+export default function AvatarStage({ slapRequest, clearSeq, reducedMotion }: {
   slapRequest: SlapRequest | null
   clearSeq: number
+  reducedMotion: boolean
 }) {
-  const { camera, size, scene } = useThree()
-  const rootRef = useRef<THREE.Group>(null)
-  const photoMeshRef = useRef<THREE.Mesh>(null)
-  const shaderMatRef = useRef<THREE.ShaderMaterial | null>(null)
-  const stickerRefs = useRef<(THREE.Mesh | null)[]>([])
-  const slappedRef = useRef<{ mesh: THREE.Mesh; parent: THREE.Object3D }[]>([])
+  const { camera, size } = useThree()
+  const root = useRef<THREE.Group>(null)
+  const figure = useRef<THREE.Group>(null)
+  const orbit = useRef<THREE.Group>(null)
+  const floating = useRef<(THREE.Mesh | null)[]>([])
+  const placed = useRef<StickerMesh[]>([])
+  const pointer = useRef({ x: 0, y: 0 })
+  const gaze = useRef({ x: 0, y: 0 })
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
-
-  const [photoGeo, setPhotoGeo] = useState<THREE.PlaneGeometry | null>(null)
-  const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null)
-  const alphaMap = useMemo(() => createSeamlessAlphaMap(), [])
-
-  const pointer = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
-  const eyeSmooth = useRef({ x: 0, y: 0 })
-  const eyeWorldPos = useMemo(() => new THREE.Vector3(), [])
-  const currentCamPos = useRef(new THREE.Vector3(0, 0.35, 5.1))
-  const currentLookAt = useRef(new THREE.Vector3(0, 0.15, 0))
-  const currentCharX = useRef(0)
-
-  useEffect(() => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const tex = new THREE.Texture(img)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.needsUpdate = true
-
-      const aspect = img.naturalWidth / Math.max(img.naturalHeight, 1)
-      const planeHeight = 3.8
-      const planeWidth = planeHeight * aspect
-      const geo = new THREE.PlaneGeometry(planeWidth, planeHeight, 24, 24)
-      const posAttr = geo.attributes.position
-      for (let i = 0; i < posAttr.count; i++) {
-        const x = posAttr.getX(i)
-        const y = posAttr.getY(i)
-        const nx = x / (planeWidth * 0.5)
-        const ny = y / (planeHeight * 0.5)
-        const zBulge = Math.max(0, 1 - (nx * nx * 0.65 + ny * ny * 0.45)) * 0.28
-        posAttr.setZ(i, zBulge)
-      }
-      geo.computeVertexNormals()
-
-      setPhotoTex(tex)
-      setPhotoGeo(geo)
-    }
-    img.src = `${import.meta.env.BASE_URL}images/avatar.jpg`
-  }, [])
-
-  const shaderUniforms = useMemo(
-    () => ({
-      uMap: { value: photoTex },
-      uAlpha: { value: alphaMap },
-      uEyeOffset: { value: new THREE.Vector2(0, 0) },
-    }),
-    [photoTex, alphaMap]
+  const floatingTextures = useMemo(
+    () => ORBIT_CONFIGS.map(({ sticker }) => createStickerTexture(sticker)), []
   )
 
   useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      pointer.current.targetX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1
-      pointer.current.targetY = -(e.clientY / Math.max(window.innerHeight, 1)) * 2 + 1
+    if (reducedMotion) return
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
+      pointer.current.x = event.clientX / window.innerWidth * 2 - 1
+      pointer.current.y = 1 - event.clientY / window.innerHeight * 2
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onMove)
-  }, [])
+    const reset = () => { pointer.current = { x: 0, y: 0 } }
+
+    window.addEventListener('pointermove', move, { passive: true })
+    document.documentElement.addEventListener('pointerleave', reset)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      document.documentElement.removeEventListener('pointerleave', reset)
+    }
+  }, [reducedMotion])
+
+  useEffect(() => () => {
+    floatingTextures.forEach((texture) => texture.dispose())
+    placed.current.forEach(disposeSticker)
+    placed.current = []
+  }, [floatingTextures])
 
   useEffect(() => {
-    if (!slapRequest || !rootRef.current) return
-    const tex = createStickerTexture(slapRequest.sticker)
-    const geo = new THREE.PlaneGeometry(0.68, 0.38)
-    const mat = new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-    })
-    const mesh = new THREE.Mesh(geo, mat)
-    mesh.scale.set(0.01, 0.01, 0.01)
-
-    const targetParent = rootRef.current
-    scene.updateMatrixWorld(true)
+    const bust = figure.current
+    if (!slapRequest || !bust) return
+    bust.updateWorldMatrix(true, true)
+    camera.updateMatrixWorld()
     raycaster.setFromCamera(new THREE.Vector2(slapRequest.ndcX, slapRequest.ndcY), camera)
-    const hits = photoMeshRef.current ? raycaster.intersectObject(photoMeshRef.current, false) : []
+    // Center a sticker on the chest when the pointer misses the bust.
+    const hit = raycaster.intersectObject(bust, true)[0]
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.41, 0.23),
+      new THREE.MeshBasicMaterial({
+        map: createStickerTexture(slapRequest.sticker),
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+      }),
+    )
 
-    if (hits.length > 0) {
-      const hit = hits[0]
-      const worldPos = hit.point.clone().add(new THREE.Vector3(0, 0, 0.08))
-      const localPos = targetParent.worldToLocal(worldPos)
-      mesh.position.copy(localPos)
+    if (hit?.face) {
+      const worldNormal = hit.face.normal.clone()
+        .applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld))
+      const worldRotation = bust.getWorldQuaternion(new THREE.Quaternion())
+      const localNormal = worldNormal.applyQuaternion(worldRotation.invert())
+      mesh.position.copy(bust.worldToLocal(hit.point.clone())).addScaledVector(localNormal, 0.055)
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), localNormal)
     } else {
-      const vec = new THREE.Vector3(slapRequest.ndcX, slapRequest.ndcY, 0.5)
-      vec.unproject(camera)
-      const dir = vec.sub(camera.position).normalize()
-      const distance = (0.6 - camera.position.z) / dir.z
-      const worldPos = camera.position.clone().add(dir.multiplyScalar(distance))
-      const localPos = targetParent.worldToLocal(worldPos)
-      mesh.position.copy(localPos)
+      mesh.position.set(
+        THREE.MathUtils.clamp(slapRequest.ndcX * 0.8, -0.35, 0.35),
+        -1.07 - (slapRequest.seq % 4) * 0.11,
+        0.61 + (slapRequest.seq % 4) * 0.015,
+      )
     }
-    mesh.rotation.z = (Math.random() - 0.5) * 0.45
-
-    targetParent.add(mesh)
-    slappedRef.current.push({ mesh, parent: targetParent })
-    if (slappedRef.current.length > 20) {
-      const oldest = slappedRef.current.shift()
-      oldest?.parent.remove(oldest.mesh)
-    }
-  }, [slapRequest, camera, raycaster, scene])
+    mesh.rotateZ(slapRequest.sticker.rot * Math.PI / 180)
+    mesh.scale.setScalar(0.15)
+    bust.add(mesh)
+    placed.current.push(mesh)
+    if (placed.current.length > 20) disposeSticker(placed.current.shift()!)
+  }, [slapRequest, camera, raycaster])
 
   useEffect(() => {
     if (clearSeq === 0) return
-    slappedRef.current.forEach((item) => item.parent.remove(item.mesh))
-    slappedRef.current = []
+    placed.current.forEach(disposeSticker)
+    placed.current = []
   }, [clearSeq])
 
-  const floatingTextures = useMemo(
-    () => ORBIT_CONFIGS.map((cfg) => createStickerTexture(cfg.sticker)),
-    []
-  )
+  useFrame(({ clock }, delta) => {
+    const stage = root.current
+    const bust = figure.current
+    if (!stage || !bust) return
+    const time = reducedMotion ? 0 : clock.elapsedTime
+    const scroll = window.scrollY / Math.max(size.height, 1)
+    const desktop = size.width >= 900
+    const turn = reducedMotion ? 0 : THREE.MathUtils.smoothstep(scroll, 0.18, 1.32)
+    const x = reducedMotion ? 0 : pointer.current.x
+    const y = reducedMotion ? 0 : pointer.current.y
+    const follow = 1 - Math.exp(-7 * delta)
+    const aspect = size.width / Math.max(size.height, 1)
 
-  useFrame(({ clock }) => {
-    const elapsed = clock.getElapsedTime()
-    const ptr = pointer.current
-    ptr.x += (ptr.targetX - ptr.x) * 0.09
-    ptr.y += (ptr.targetY - ptr.y) * 0.09
+    gaze.current.x = THREE.MathUtils.lerp(gaze.current.x, x, follow)
+    gaze.current.y = THREE.MathUtils.lerp(gaze.current.y, y, follow)
+    stage.position.x = THREE.MathUtils.lerp(stage.position.x, desktop ? -1.18 * turn : 0, follow)
+    stage.position.y = (desktop ? 0.24 : 0.43) + Math.sin(time * 1.6) * 0.028
+    stage.scale.setScalar(THREE.MathUtils.clamp(aspect / 0.67, 0.73, 0.96))
+    bust.rotation.set(-gaze.current.y * 0.14, -0.46 + gaze.current.x * 0.46 + turn * 0.32, 0)
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, 5.65 - (desktop ? 0.42 : 0.2) * turn, follow)
 
-    const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1)
-    const scrollP = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1)
-    const isDesktop = size.width >= 900
-
-    let targetCam = new THREE.Vector3(0, 0.35, 5.1)
-    let targetLook = new THREE.Vector3(0, 0.15, 0)
-    let targetCharX = 0
-
-    if (scrollP > 0.12 && scrollP < 0.62) {
-      targetCam = new THREE.Vector3(-1.35, 0.45, 4.7)
-      targetLook = new THREE.Vector3(-0.35, 0.2, 0)
-      targetCharX = isDesktop ? -1.45 : 0
-    } else if (scrollP >= 0.62) {
-      targetCam = new THREE.Vector3(0, 0.35, 5.3)
-      targetLook = new THREE.Vector3(0, 0.2, 0)
-      targetCharX = 0
-    }
-
-    currentCamPos.current.lerp(targetCam, 0.055)
-    currentLookAt.current.lerp(targetLook, 0.055)
-    currentCharX.current += (targetCharX - currentCharX.current) * 0.055
-
-    camera.position.copy(currentCamPos.current)
-    camera.lookAt(currentLookAt.current)
-
-    if (rootRef.current) {
-      rootRef.current.position.x = currentCharX.current
-      rootRef.current.position.y = Math.sin(elapsed * 1.6) * 0.035
-      rootRef.current.rotation.y = ptr.x * 0.18
-      rootRef.current.rotation.x = -ptr.y * 0.09
-    }
-
-    if (shaderMatRef.current && rootRef.current) {
-      // Project eye bridge to screen NDC so eyes always aim at the cursor even when shifted left
-      eyeWorldPos.set(rootRef.current.position.x, rootRef.current.position.y + 0.76, 0.3)
-      eyeWorldPos.project(camera)
-      const mx = ptr.targetX - eyeWorldPos.x
-      const my = ptr.targetY - eyeWorldPos.y
-      const targetOx = THREE.MathUtils.clamp(mx * 0.02, -0.018, 0.018)
-      const targetOy = THREE.MathUtils.clamp(my * 0.01, -0.008, 0.008)
-      eyeSmooth.current.x += (targetOx - eyeSmooth.current.x) * 0.44
-      eyeSmooth.current.y += (targetOy - eyeSmooth.current.y) * 0.44
-      shaderMatRef.current.uniforms.uEyeOffset.value.set(eyeSmooth.current.x, eyeSmooth.current.y)
-    }
-
-    ORBIT_CONFIGS.forEach((cfg, idx) => {
-      const m = stickerRefs.current[idx]
-      if (!m) return
-      m.position.y = cfg.pos[1] + Math.sin(elapsed * 1.9 + cfg.phase) * 0.065
-      m.position.x = cfg.pos[0] + Math.cos(elapsed * 1.3 + cfg.phase) * 0.03 + ptr.x * 0.08
-      m.rotation.z = cfg.rotZ + Math.sin(elapsed * 1.5 + cfg.phase) * 0.04
+    if (orbit.current) orbit.current.rotation.y = gaze.current.x * 0.16 + turn * 0.3
+    floating.current.forEach((mesh, index) => {
+      if (!mesh) return
+      const { pos, phase, rotZ } = ORBIT_CONFIGS[index]
+      const mobile = aspect < 0.85
+      mesh.position.set(
+        pos[0] * (mobile ? 0.58 : 1) + Math.sin(time * 0.75 + phase) * 0.15,
+        pos[1] + Math.sin(time * 1.25 + phase) * 0.09,
+        pos[2] + Math.cos(time * 0.75 + phase) * 0.18,
+      )
+      mesh.rotation.set(0, -mesh.position.x * 0.16, rotZ)
+      mesh.scale.setScalar(mobile ? 0.57 : 1)
     })
-
-    slappedRef.current.forEach((item) => {
-      const s = item.mesh
-      const sc = s.scale.x + (1 - s.scale.x) * 0.22
-      s.scale.set(sc, sc, sc)
+    placed.current.forEach((mesh) => {
+      mesh.scale.setScalar(reducedMotion ? 1 : THREE.MathUtils.lerp(mesh.scale.x, 1, 1 - Math.exp(-15 * delta)))
     })
   })
 
   return (
-    <group ref={rootRef}>
-      {photoGeo && photoTex && (
-        <mesh ref={photoMeshRef} geometry={photoGeo} position={[0, 0.08, 0.05]}>
-          <shaderMaterial
-            ref={shaderMatRef}
-            vertexShader={VERTEX_SHADER}
-            fragmentShader={FRAGMENT_SHADER}
-            uniforms={shaderUniforms}
-            transparent
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
-
-      {ORBIT_CONFIGS.map((cfg, idx) => (
-        <mesh
-          key={cfg.sticker.id}
-          ref={(el) => {
-            stickerRefs.current[idx] = el
-          }}
-          position={[...cfg.pos]}
-          rotation={[0, 0, cfg.rotZ]}
-        >
-          <planeGeometry args={[0.86, 0.48]} />
-          <meshBasicMaterial map={floatingTextures[idx]} transparent side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-    </group>
+    <>
+      <hemisphereLight args={['#e4edff', '#786266', 1.75]} />
+      <directionalLight position={[3, 4, 5]} color="#ffd7b5" intensity={2.25} />
+      <directionalLight position={[-3, 2, 4]} color="#c5ddff" intensity={1.15} />
+      <directionalLight position={[-3, 1, -3]} color="#87c9ff" intensity={2.1} />
+      <group ref={root}>
+        <group ref={figure}>
+          <Suspense fallback={null}>
+            <AvatarBust />
+          </Suspense>
+        </group>
+        <group ref={orbit}>
+          {ORBIT_CONFIGS.map(({ sticker, pos, rotZ }, index) => (
+            <mesh key={sticker.id} ref={(mesh) => { floating.current[index] = mesh }}
+              position={[...pos]} rotation={[0, 0, rotZ]}>
+              <planeGeometry args={[0.69, 0.385]} />
+              <meshBasicMaterial map={floatingTextures[index]} transparent depthWrite={false} toneMapped={false} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+    </>
   )
 }

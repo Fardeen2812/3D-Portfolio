@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import * as THREE from 'three'
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import AvatarStage, {
   DEVOPS_STICKERS,
   type SlapRequest,
@@ -45,7 +44,15 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
   )
 }
 
+function supportsWebGL() {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return Boolean(gl)
+}
+
 export default function App() {
+  const [hasWebGL] = useState(supportsWebGL)
+  const reducedMotion = useReducedMotion() ?? false
   const [stickerMode, setStickerMode] = useState(false)
   const [slapRequest, setSlapRequest] = useState<SlapRequest | null>(null)
   const [clearSeq, setClearSeq] = useState(0)
@@ -127,39 +134,43 @@ export default function App() {
     <>
       {/* Fixed interactive 3D avatar & floating DevOps stickers stage */}
       <div className="scene-bg" aria-hidden="true">
-        <Canvas
-          shadows={{ type: THREE.PCFShadowMap }}
-          dpr={[1, 2]}
-          camera={{ position: [0, 0.35, 5.1], fov: 38, near: 0.1, far: 100 }}
-          gl={{ antialias: true, alpha: true, toneMapping: THREE.NoToneMapping }}
-        >
-          <AvatarStage slapRequest={slapRequest} clearSeq={clearSeq} />
-        </Canvas>
+        {hasWebGL ? (
+          <Canvas
+            dpr={[1, 1.5]}
+            camera={{ position: [0, 0.35, 5.65], fov: 38, near: 0.1, far: 40 }}
+          >
+            <AvatarStage slapRequest={slapRequest} clearSeq={clearSeq} reducedMotion={reducedMotion} />
+          </Canvas>
+        ) : (
+          <img className="scene-bg-img" src={`${import.meta.env.BASE_URL}images/avatar.jpg`} alt="" />
+        )}
       </div>
 
       {/* Mode Controls: Sticker Mode + Clear */}
-      <div className="mode-bar">
-        <button
-          className={`mode-pill${stickerMode ? ' is-sticker-on' : ''}`}
-          onClick={() => {
-            const next = !stickerMode
-            setStickerMode(next)
-            showToast(
-              next
-                ? 'Sticker Mode ON — tap anywhere to slap DevOps stickers!'
-                : 'Sticker Mode OFF'
-            )
-          }}
-        >
-          <span className="mode-dot" aria-hidden="true" />
-          <span>Sticker Mode</span>
-        </button>
-        {stickerMode && (
-          <button className="mode-pill" onClick={handleClearStickers}>
-            Clear
+      {hasWebGL && (
+        <div className="mode-bar">
+          <button
+            className={`mode-pill${stickerMode ? ' is-sticker-on' : ''}`}
+            onClick={() => {
+              const next = !stickerMode
+              setStickerMode(next)
+              showToast(
+                next
+                  ? 'Sticker Mode ON — tap anywhere to slap DevOps stickers!'
+                  : 'Sticker Mode OFF'
+              )
+            }}
+          >
+            <span className="mode-dot" aria-hidden="true" />
+            <span>Sticker Mode</span>
           </button>
-        )}
-      </div>
+          {stickerMode && (
+            <button className="mode-pill" onClick={handleClearStickers}>
+              Clear
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Scroll-darken scrim */}
       <motion.div className="scrim" style={{ opacity: scrimOpacity }} aria-hidden="true" />
@@ -191,13 +202,13 @@ export default function App() {
       </motion.div>
 
       {/* Film grain overlay */}
-      <NoiseOverlay />
+      {hasWebGL && <NoiseOverlay />}
 
       {/* Scrollable content */}
       <main className="content">
         <Hero cueOpacity={cueOpacity} />
         <Resume />
-        <StickerWall onSlap={(st) => triggerSlap(st)} onClear={handleClearStickers} />
+        {hasWebGL && <StickerWall onSlap={(st) => triggerSlap(st)} onClear={handleClearStickers} />}
         <Works innerRef={worksRef} />
         <Contact onCopyEmail={handleCopyEmail} />
       </main>

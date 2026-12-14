@@ -41,7 +41,7 @@ canvas {
   z-index: 0;
   pointer-events: none; 
   overflow: hidden;
-  background: linear-gradient(180deg, #989b86 0%, #9fa28f 55%, #8b9080 100%);
+  background: radial-gradient(ellipse at 47% 39%, #394d53 0%, #202f39 42%, #0d1420 82%);
   display: flex;
   align-items: center;
   justify-content: center;
