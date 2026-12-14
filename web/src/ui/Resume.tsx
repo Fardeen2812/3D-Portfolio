@@ -34,14 +34,20 @@ interface ResumeEntry {
   place: string
   role?: string
   logo?: { src: string; alt: string }
+  clients?: { name: string; period: string; role?: string }[]
   points?: string[]
   groups?: ResumeGroup[]
 }
 const EN_ENTRIES: ResumeEntry[] = [
   {
     period: 'Jul 2023 – Present',
-    place: 'HCL Technologies · Noida',
-    role: 'DevOps Engineer',
+    place: 'HCLTech · Noida',
+    role: 'Cloud Engineer · DevOps',
+    clients: [
+      { name: 'Zurich Insurance', period: 'Current', role: 'Cloud Engineer · Cloud operations and DevOps' },
+      { name: 'Standard Insurance (SIC)', period: 'Mar 2026 – Nov 2026', role: 'DevOps Engineer' },
+      { name: 'Unum', period: 'Jul 2023 – Feb 2026', role: 'DevOps Engineer' },
+    ],
     points: [
       'Architected secure AWS environments (S3, Lambda, VPC) with Terraform, cutting manual work by 40%',
       'Implemented ArgoCD GitOps & Jenkins CI/CD pipelines for microservices on AWS EKS',
@@ -51,7 +57,7 @@ const EN_ENTRIES: ResumeEntry[] = [
   },
   {
     period: 'Jan 2022 – Jul 2023',
-    place: 'HCL Technologies · Noida',
+    place: 'HCLTech · Noida',
     role: 'Integrated Command Centre (ICC) Engineer',
     points: [
       'Maintained 99.9% SLA/OLA compliance for critical enterprise infrastructure',
@@ -181,6 +187,17 @@ function Entry({ entry, index }: { entry: ResumeEntry; index: number }) {
           <motion.div className="tl-role" variants={itemV}>
             {entry.role}
           </motion.div>
+        )}
+        {entry.clients && (
+          <motion.ul className="clients" aria-label="Client engagements" variants={itemV}>
+            {entry.clients.map((client) => (
+              <li key={client.name}>
+                <strong>{client.name}</strong>
+                <span>{client.period}</span>
+                {client.role && <p>{client.role}</p>}
+              </li>
+            ))}
+          </motion.ul>
         )}
         {entry.points && (
           <motion.ul className="tl-points" variants={itemV}>

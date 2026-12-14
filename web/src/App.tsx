@@ -1,20 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import * as THREE from 'three'
-import AvatarStage, {
-  DEVOPS_STICKERS,
-  type SlapRequest,
-  type StickerDef,
-} from './scene/AvatarStage'
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
+import AvatarStage from './scene/AvatarStage'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
-import StickerWall from './ui/StickerWall'
+import CloudLab from './ui/CloudLab'
 import Contact from './ui/Contact'
 
 const COPY = {
-  title: 'Fardeen Ali',
+  title: 'About Fardeen',
   paragraphs: [
     "I build cloud infrastructure on AWS and Azure, automate delivery with Jenkins and Argo CD, and improve reliability through Terraform and observability.",
   ],
@@ -24,15 +19,16 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
   const { title, paragraphs } = COPY
   return (
     <section className="hero">
+      <div className="hero-gradient" aria-hidden="true" />
       <div className="about" lang="en">
         <h1 className="about-title">{title}</h1>
-        <p className="hero-role">DevOps &amp; SRE Engineer</p>
+        <p className="hero-role">Cloud Engineer · DevOps &amp; SRE</p>
         {paragraphs.map((p, i) => (
           <p key={i} className="about-body">{p}</p>
         ))}
       </div>
       <nav className="hero-links" aria-label="Portfolio">
-        <a className="contact-btn primary" href="#projects">View projects</a>
+        <a className="contact-btn" href="#projects">View projects</a>
         <a className="contact-btn" href="#contact">Contact</a>
       </nav>
       <motion.div className="scroll-cue" style={{ opacity: cueOpacity }} aria-hidden="true">
@@ -45,38 +41,22 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
   )
 }
 
+function supportsWebGL() {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return Boolean(gl)
+}
+
 export default function App() {
-  const [stickerMode, setStickerMode] = useState(false)
-  const [slapRequest, setSlapRequest] = useState<SlapRequest | null>(null)
-  const [clearSeq, setClearSeq] = useState(0)
+  const [hasWebGL] = useState(supportsWebGL)
+  const reducedMotion = useReducedMotion() ?? false
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | null>(null)
-  const slapSeq = useRef(0)
-
   const showToast = useCallback((msg: string) => {
     setToast(msg)
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 2300)
   }, [])
-
-  const triggerSlap = useCallback(
-    (sticker: StickerDef, ndcX?: number, ndcY?: number) => {
-      slapSeq.current += 1
-      setSlapRequest({
-        sticker,
-        ndcX: ndcX ?? (Math.random() - 0.5) * 0.34,
-        ndcY: ndcY ?? (Math.random() - 0.45) * 0.42,
-        seq: slapSeq.current,
-      })
-      showToast(`Slapped ${sticker.label} onto the scene!`)
-    },
-    [showToast]
-  )
-
-  const handleClearStickers = useCallback(() => {
-    setClearSeq((s) => s + 1)
-    showToast('Cleared slapped stickers')
-  }, [showToast])
 
   const handleCopyEmail = useCallback(() => {
     const email = 'fardeen.ctps@gmail.com'
@@ -85,21 +65,6 @@ export default function App() {
     }
     showToast(`Copied ${email} to clipboard!`)
   }, [showToast])
-
-  // Allow clicking anywhere on the viewport in Sticker Mode to slap a DevOps sticker onto the 3D Bust
-  useEffect(() => {
-    if (!stickerMode) return
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null
-      if (target?.closest('button, a, .wk-card, .wk-detail')) return
-      const ndcX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1
-      const ndcY = -(e.clientY / Math.max(window.innerHeight, 1)) * 2 + 1
-      const st = DEVOPS_STICKERS[Math.floor(Math.random() * DEVOPS_STICKERS.length)]
-      triggerSlap(st, ndcX, ndcY)
-    }
-    window.addEventListener('click', onClick)
-    return () => window.removeEventListener('click', onClick)
-  }, [stickerMode, triggerSlap])
 
   const { scrollY } = useScroll()
   // Works overlay: darken background as works section enters center of viewport
@@ -114,7 +79,7 @@ export default function App() {
     ['rgba(8, 11, 18, 0)', 'rgba(8, 11, 18, 0.41)']
   )
   // Scroll scrim: darken right side after leaving hero for resume readability
-  const scrimOpacity = useTransform(scrollY, [0, 520], [0, 0.4])
+  const scrimOpacity = useTransform(scrollY, [0, 520], [0, 0.7])
   // Hero scroll cue fade out
   const cueOpacity = useTransform(scrollY, [0, 160], [1, 0])
   // Frosted right rail: fade in when entering resume section
@@ -125,41 +90,21 @@ export default function App() {
 
   return (
     <>
-      {/* Fixed interactive 3D avatar & floating DevOps stickers stage */}
+      {/* Interactive portrait */}
       <div className="scene-bg" aria-hidden="true">
-        <Canvas
-          shadows={{ type: THREE.PCFShadowMap }}
-          dpr={[1, 2]}
-          camera={{ position: [0, 0.35, 5.1], fov: 38, near: 0.1, far: 100 }}
-          gl={{ antialias: true, alpha: true, toneMapping: THREE.NoToneMapping }}
-        >
-          <AvatarStage slapRequest={slapRequest} clearSeq={clearSeq} />
-        </Canvas>
-      </div>
-
-      {/* Mode Controls: Sticker Mode + Clear */}
-      <div className="mode-bar">
-        <button
-          className={`mode-pill${stickerMode ? ' is-sticker-on' : ''}`}
-          onClick={() => {
-            const next = !stickerMode
-            setStickerMode(next)
-            showToast(
-              next
-                ? 'Sticker Mode ON — tap anywhere to slap DevOps stickers!'
-                : 'Sticker Mode OFF'
-            )
-          }}
-        >
-          <span className="mode-dot" aria-hidden="true" />
-          <span>Sticker Mode</span>
-        </button>
-        {stickerMode && (
-          <button className="mode-pill" onClick={handleClearStickers}>
-            Clear
-          </button>
+        {hasWebGL ? (
+          <Canvas
+            dpr={[1, 1.5]}
+            camera={{ position: [0, 0.22, 7.65], fov: 24, near: 0.1, far: 40 }}
+          >
+            <AvatarStage reducedMotion={reducedMotion} />
+          </Canvas>
+        ) : (
+          <img className="scene-bg-img" src={`${import.meta.env.BASE_URL}images/avatar.jpg`} alt="" />
         )}
       </div>
+
+      <a className="lab-launch" href="#cloud-lab">Try cloud lab</a>
 
       {/* Scroll-darken scrim */}
       <motion.div className="scrim" style={{ opacity: scrimOpacity }} aria-hidden="true" />
@@ -183,21 +128,21 @@ export default function App() {
         <span className="hero-mark br">+</span>
         <div className="hero-meta hm-tl">
           <span className="hm-name">Fardeen Ali</span>
-          <span>DevOps / SRE Engineer</span>
+          <span>Cloud Engineer</span>
         </div>
-        <div className="hero-meta hm-tr">Portfolio — 2026</div>
+
         <div className="hero-meta hm-bl">Cloud · GitOps · IaC</div>
         <div className="hero-meta hm-right">Based in Noida, India</div>
       </motion.div>
 
       {/* Film grain overlay */}
-      <NoiseOverlay />
+      {hasWebGL && <NoiseOverlay />}
 
       {/* Scrollable content */}
       <main className="content">
         <Hero cueOpacity={cueOpacity} />
         <Resume />
-        <StickerWall onSlap={(st) => triggerSlap(st)} onClear={handleClearStickers} />
+        <CloudLab />
         <Works innerRef={worksRef} />
         <Contact onCopyEmail={handleCopyEmail} />
       </main>
